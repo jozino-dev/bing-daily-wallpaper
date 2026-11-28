@@ -39,11 +39,11 @@ Otvorí sa čierne okno s priebehom inštalácie. Keď sa v ňom objaví `Done.`
 
 Inštalátor urobí tieto kroky:
 
-- skopíruje skripty do `%LOCALAPPDATA%\BingWallpaper`,
+- skopíruje skripty aj odinštalátor do `%LOCALAPPDATA%\BingWallpaper`,
 - vytvorí v Plánovači úloh úlohu **BingDailyWallpaper** pre aktuálne prihláseného používateľa,
 - tapetu hneď nastaví.
 
-Rozbalený ZIP potom môžeš zmazať.
+Rozbalený ZIP potom môžeš zmazať. Odinštalátor `uninstall.cmd` zostane v `%LOCALAPPDATA%\BingWallpaper` a inštalátor ti na konci vypíše presnú cestu.
 
 **Kedy sa tapeta aktualizuje:** pri prihlásení (po 10 sekundách) a pri každom odomknutí počítača.
 
@@ -103,7 +103,7 @@ Iné regióny: `cs-CZ`, `de-DE`, `en-GB`, `en-US`, `ja-JP`. Každý región mô�
 
 ## Odinštalovanie
 
-**Windows** – v priečinku `windows` dvakrát klikni na **`uninstall.cmd`**.
+**Windows** – dvakrát klikni na **`uninstall.cmd`** v priečinku `%LOCALAPPDATA%\BingWallpaper` (do Prieskumníka ho môžeš vložiť do adresného riadka). Ak máš ešte rozbalený ZIP, funguje aj `uninstall.cmd` v jeho priečinku `windows`.
 
 **macOS** – v priečinku `macos`:
 

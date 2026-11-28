@@ -7,7 +7,12 @@ $ErrorActionPreference = "Stop"
 $TaskName = "BingDailyWallpaper"
 $Source   = $PSScriptRoot
 $Dest     = Join-Path $env:LOCALAPPDATA "BingWallpaper"
-$Files    = @("Set-BingWallpaper.ps1", "Run-BingWallpaper.vbs")
+$Files    = @(
+    "Set-BingWallpaper.ps1",
+    "Run-BingWallpaper.vbs",
+    "uninstall.cmd",
+    "BingWallpaper-Uninstall-script.ps1"
+)
 $User     = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
 
 Write-Host "Installing Bing Daily Wallpaper for $User"
@@ -70,4 +75,7 @@ Write-Host "Scheduled task '$TaskName' created"
 # 3. Run now
 Start-ScheduledTask -TaskName $TaskName
 Write-Host "Wallpaper update started. Log: $Dest\wallpaper.log"
+Write-Host ""
 Write-Host "Done. You can delete the downloaded folder."
+Write-Host "To uninstall the application later, run uninstall.cmd in this folder:"
+Write-Host "  $Dest"

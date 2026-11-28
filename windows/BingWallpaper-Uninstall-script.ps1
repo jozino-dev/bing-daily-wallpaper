@@ -18,6 +18,9 @@ else {
 }
 
 if (Test-Path $Dest) {
+    # This script may run from $Dest itself: leave it so the folder can be removed
+    Set-Location -Path $env:TEMP
+
     if ($RemoveImages) {
         Remove-Item -Path $Dest -Recurse -Force
         Write-Host "Removed $Dest"

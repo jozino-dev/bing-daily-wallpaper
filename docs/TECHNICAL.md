@@ -1,6 +1,6 @@
 # Bing Daily Wallpaper – technická dokumentácia
 
-**Verzia dokumentácie:** 1.3
+**Verzia dokumentácie:** 1.4
 **Aktualizácia:** 28. 11. 2026
 **Platformy:** Windows 10/11, macOS (manuálne overené na Tahoe 26.6)
 
@@ -39,7 +39,7 @@ PowerShell sa volá plnou cestou, aby inštalácia nezávisela od premennej `PAT
 
 Inštalátor urobí tieto kroky:
 
-1. skopíruje `Set-BingWallpaper.ps1` a `Run-BingWallpaper.vbs` do `%LOCALAPPDATA%\BingWallpaper` a odstráni z nich značku „stiahnuté z internetu“ (`Unblock-File`),
+1. skopíruje `Set-BingWallpaper.ps1`, `Run-BingWallpaper.vbs`, `uninstall.cmd` a `BingWallpaper-Uninstall-script.ps1` do `%LOCALAPPDATA%\BingWallpaper` a odstráni z nich značku „stiahnuté z internetu“ (`Unblock-File`),
 2. zaregistruje úlohu **`BingDailyWallpaper`** pre aktuálneho používateľa (`WindowsIdentity.GetCurrent()`) s `LogonType Interactive` a `RunLevel Limited`,
 3. úlohu hneď spustí.
 
@@ -49,6 +49,8 @@ Po inštalácii:
 %LOCALAPPDATA%\BingWallpaper\
   Set-BingWallpaper.ps1
   Run-BingWallpaper.vbs
+  uninstall.cmd
+  BingWallpaper-Uninstall-script.ps1
   wallpaper.log
   daily\
 ```
@@ -79,6 +81,8 @@ Rozmery sa overujú cez `System.Drawing`, aj pri súboroch, ktoré sú už v cac
 ### Odinštalovanie
 
 `BingWallpaper-Uninstall-script.ps1` odstráni úlohu `BingDailyWallpaper`, skripty aj logy. Priečinok `daily` ponechá. Prepínač `-RemoveImages` odstráni celý `%LOCALAPPDATA%\BingWallpaper`.
+
+`uninstall.cmd` sa dá spustiť aj z nainštalovaného priečinka, hoci pri tom zmaže sám seba. Celý skript je jeden blok `( ... )` a končí `(goto) 2>nul & exit /b <kód>`, takže `cmd.exe` súbor po zmazaní už nečíta (inak vypíše `The batch file cannot be found`). Pred spustením PowerShellu sa prepne do `%TEMP%` a PowerShell skript tiež, aby sa priečinok dal zmazať. Za úspech sa považuje iba návratový kód presne 0, lebo `powershell.exe` vie vrátiť aj záporný kód.
 
 ## 4. macOS vetva
 
