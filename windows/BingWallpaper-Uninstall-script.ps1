@@ -1,5 +1,5 @@
 # Bing Daily Wallpaper - Windows uninstaller
-# Usage: powershell -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1
+# Usage: powershell -NoProfile -ExecutionPolicy Bypass -File .\BingWallpaper-Uninstall-script.ps1
 # Add -RemoveImages to delete downloaded images as well.
 
 param([switch]$RemoveImages)

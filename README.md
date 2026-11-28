@@ -158,12 +158,12 @@ launchctl kickstart -k "gui/$(id -u)/local.bing.dailywallpaper"
 ```text
 bing-daily-wallpaper/
 ├── windows/
-│   ├── Set-BingWallpaper.ps1   # hlavný skript
-│   ├── Run-BingWallpaper.vbs   # skryté spustenie bez okna PowerShellu
-│   ├── install.cmd             # inštalácia dvojklikom
-│   ├── Install-BingWallpaper.ps1 # samotný inštalátor (spúšťa ho install.cmd)
-│   ├── uninstall.cmd           # odinštalovanie dvojklikom
-│   └── uninstall.ps1
+│   ├── Set-BingWallpaper.ps1              # hlavný skript
+│   ├── Run-BingWallpaper.vbs              # skryté spustenie bez okna PowerShellu
+│   ├── install.cmd                        # inštalácia dvojklikom
+│   ├── BingWallpaper-Install-script.ps1   # samotný inštalátor (spúšťa ho install.cmd)
+│   ├── uninstall.cmd                      # odinštalovanie dvojklikom
+│   └── BingWallpaper-Uninstall-script.ps1 # samotný odinštalátor (spúšťa ho uninstall.cmd)
 ├── macos/
 │   ├── Set-BingWallpaper.sh    # hlavný skript
 │   ├── install.sh              # inštalácia LaunchAgenta

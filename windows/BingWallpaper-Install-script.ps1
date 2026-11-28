@@ -1,6 +1,6 @@
 # Bing Daily Wallpaper - Windows installer
 # Installs for the current user only. No administrator rights required.
-# Usage: powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-BingWallpaper.ps1
+# Usage: powershell -NoProfile -ExecutionPolicy Bypass -File .\BingWallpaper-Install-script.ps1
 
 $ErrorActionPreference = "Stop"
 

@@ -1,6 +1,6 @@
 # Bing Daily Wallpaper – technická dokumentácia
 
-**Verzia dokumentácie:** 1.2
+**Verzia dokumentácie:** 1.3
 **Aktualizácia:** 28. 11. 2026
 **Platformy:** Windows 10/11, macOS (manuálne overené na Tahoe 26.6)
 
@@ -10,7 +10,7 @@ Návod na inštaláciu pre používateľov je v [README](../README.md). Tento do
 
 Projekt automaticky získava aktuálny denný obrázok z Microsoft Bing pre zvolený región (predvolene `sk-SK`) a nastavuje ho ako tapetu pracovnej plochy. Má **dve samostatné implementácie** so spoločným zdrojom obrázkov:
 
-- **Windows** (`windows/`): PowerShell (`Set-BingWallpaper.ps1`), skrytý spúšťač VBScript (`Run-BingWallpaper.vbs`), inštalátor `Install-BingWallpaper.ps1` a `uninstall.ps1` (spúšťané dvojklikom cez `install.cmd` / `uninstall.cmd`), ktoré vytvárajú a odstraňujú úlohu v Plánovači úloh.
+- **Windows** (`windows/`): PowerShell (`Set-BingWallpaper.ps1`), skrytý spúšťač VBScript (`Run-BingWallpaper.vbs`), inštalátor `BingWallpaper-Install-script.ps1` a `BingWallpaper-Uninstall-script.ps1` (spúšťané dvojklikom cez `install.cmd` / `uninstall.cmd`), ktoré vytvárajú a odstraňujú úlohu v Plánovači úloh.
 - **macOS** (`macos/`): Bash (`Set-BingWallpaper.sh`), Swift/Foundation na čítanie JSON, `curl`, `sips`, AppleScript/System Events, inštalátor `install.sh` vytvárajúci LaunchAgent a `uninstall.sh`.
 
 Vetvy sú nezávislé a zmeny treba vyhodnocovať pre každú platformu osobitne.
@@ -32,10 +32,10 @@ Obrázky sú pomenované ako `YYYYMMDD_<ID>_UHD.jpg` alebo `YYYYMMDD_<ID>_FHD.jp
 Používateľ dvakrát klikne na `install.cmd` v priečinku `windows`. Ten bez administrátorských práv spustí:
 
 ```powershell
-"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "%~dp0Install-BingWallpaper.ps1"
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "%~dp0BingWallpaper-Install-script.ps1"
 ```
 
-PowerShell sa volá plnou cestou, aby inštalácia nezávisela od premennej `PATH`. Pri chybe vypíše hlásenie, okno nechá otvorené (`pause`) a vráti nenulový kód. `uninstall.cmd` funguje rovnako a parametre (napr. `-RemoveImages`) posúva ďalej do `uninstall.ps1`.
+PowerShell sa volá plnou cestou, aby inštalácia nezávisela od premennej `PATH`. Pri chybe vypíše hlásenie, okno nechá otvorené (`pause`) a vráti nenulový kód. `uninstall.cmd` funguje rovnako a parametre (napr. `-RemoveImages`) posúva ďalej do `BingWallpaper-Uninstall-script.ps1`.
 
 Inštalátor urobí tieto kroky:
 
@@ -78,7 +78,7 @@ Rozmery sa overujú cez `System.Drawing`, aj pri súboroch, ktoré sú už v cac
 
 ### Odinštalovanie
 
-`uninstall.ps1` odstráni úlohu `BingDailyWallpaper`, skripty aj logy. Priečinok `daily` ponechá. Prepínač `-RemoveImages` odstráni celý `%LOCALAPPDATA%\BingWallpaper`.
+`BingWallpaper-Uninstall-script.ps1` odstráni úlohu `BingDailyWallpaper`, skripty aj logy. Priečinok `daily` ponechá. Prepínač `-RemoveImages` odstráni celý `%LOCALAPPDATA%\BingWallpaper`.
 
 ## 4. macOS vetva
 
@@ -142,8 +142,8 @@ macOS vetva pozadie uzamknutej ani prihlasovacej obrazovky nenastavuje.
 | UHD → FHD | Áno | Áno |
 | Cache `daily` | Áno, s kontrolou existujúceho obrázka | Áno, bez opätovnej validácie |
 | Logovanie | `wallpaper.log` | `wallpaper.log` + launchd logy |
-| Inštalátor pre aktuálneho používateľa | `install.cmd` → `Install-BingWallpaper.ps1` | `install.sh` |
-| Odinštalátor | `uninstall.cmd` → `uninstall.ps1` | `uninstall.sh` |
+| Inštalátor pre aktuálneho používateľa | `install.cmd` → `BingWallpaper-Install-script.ps1` | `install.sh` |
+| Odinštalátor | `uninstall.cmd` → `BingWallpaper-Uninstall-script.ps1` | `uninstall.sh` |
 | Pri prihlásení | Áno | Áno (`RunAtLoad`) |
 | Pri odomknutí | Áno (`SessionUnlock`) | Nie |
 | Približne každých 24 h | Nie | Áno (`StartInterval`) |
