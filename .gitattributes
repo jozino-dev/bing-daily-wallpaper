@@ -1,0 +1,7 @@
+# Line endings for files shipped in the GitHub ZIP
+* text=auto
+# .cmd stored byte-for-byte with CRLF (no conversion)
+*.cmd -text
+*.ps1 text eol=crlf
+*.vbs text eol=crlf
+*.sh  text eol=lf

@@ -30,11 +30,12 @@ Na tejto stránke klikni na **Code → Download ZIP** a rozbaľ ho, napríklad d
 
 **2. Spusti inštalátor**
 
-Otvor priečinok `windows`, klikni do adresného riadka Prieskumníka, napíš `powershell` a stlač Enter. Potom spusti:
+Otvor v rozbalenom priečinku podpriečinok `windows` a **dvakrát klikni na `install.cmd`**.
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
-```
+Otvorí sa čierne okno s priebehom inštalácie. Keď sa v ňom objaví `Done.`, stlač ľubovoľný kláves a okno sa zavrie. Tapeta sa do niekoľkých sekúnd zmení.
+
+> **Ak sa objaví modré okno „Systém Windows ochránil váš počítač“**, klikni na **Ďalšie informácie → Spustiť aj tak**.
+> Windows takto upozorňuje na každý súbor stiahnutý z internetu.
 
 Inštalátor urobí tieto kroky:
 
@@ -102,11 +103,7 @@ Iné regióny: `cs-CZ`, `de-DE`, `en-GB`, `en-US`, `ja-JP`. Každý región mô�
 
 ## Odinštalovanie
 
-**Windows** – v priečinku `windows`:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1
-```
+**Windows** – v priečinku `windows` dvakrát klikni na **`uninstall.cmd`**.
 
 **macOS** – v priečinku `macos`:
 
@@ -115,7 +112,7 @@ bash uninstall.sh
 ```
 
 Odinštalovanie odstráni plánovanú úlohu alebo LaunchAgent, skripty aj logy. Aktuálna tapeta zostane nastavená.
-Stiahnuté obrázky v priečinku `daily` sa ponechajú. Ak ich chceš zmazať tiež, pridaj parameter `-RemoveImages` (Windows) alebo `--remove-images` (macOS).
+Stiahnuté obrázky v priečinku `daily` sa ponechajú. Ak ich chceš zmazať tiež, spusti v termináli `uninstall.cmd -RemoveImages` (Windows) alebo `bash uninstall.sh --remove-images` (macOS).
 
 ---
 
@@ -163,7 +160,9 @@ bing-daily-wallpaper/
 ├── windows/
 │   ├── Set-BingWallpaper.ps1   # hlavný skript
 │   ├── Run-BingWallpaper.vbs   # skryté spustenie bez okna PowerShellu
-│   ├── install.ps1             # inštalácia pre aktuálneho používateľa
+│   ├── install.cmd             # inštalácia dvojklikom
+│   ├── install.ps1             # samotný inštalátor (spúšťa ho install.cmd)
+│   ├── uninstall.cmd           # odinštalovanie dvojklikom
 │   └── uninstall.ps1
 ├── macos/
 │   ├── Set-BingWallpaper.sh    # hlavný skript

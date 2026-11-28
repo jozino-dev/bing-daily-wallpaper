@@ -1,6 +1,6 @@
 # Bing Daily Wallpaper – technická dokumentácia
 
-**Verzia dokumentácie:** 1.1
+**Verzia dokumentácie:** 1.2
 **Aktualizácia:** 28. 11. 2026
 **Platformy:** Windows 10/11, macOS (manuálne overené na Tahoe 26.6)
 
@@ -10,7 +10,7 @@ Návod na inštaláciu pre používateľov je v [README](../README.md). Tento do
 
 Projekt automaticky získava aktuálny denný obrázok z Microsoft Bing pre zvolený región (predvolene `sk-SK`) a nastavuje ho ako tapetu pracovnej plochy. Má **dve samostatné implementácie** so spoločným zdrojom obrázkov:
 
-- **Windows** (`windows/`): PowerShell (`Set-BingWallpaper.ps1`), skrytý spúšťač VBScript (`Run-BingWallpaper.vbs`), inštalátor `install.ps1` a `uninstall.ps1`, ktoré vytvárajú a odstraňujú úlohu v Plánovači úloh.
+- **Windows** (`windows/`): PowerShell (`Set-BingWallpaper.ps1`), skrytý spúšťač VBScript (`Run-BingWallpaper.vbs`), inštalátor `install.ps1` a `uninstall.ps1` (spúšťané dvojklikom cez `install.cmd` / `uninstall.cmd`), ktoré vytvárajú a odstraňujú úlohu v Plánovači úloh.
 - **macOS** (`macos/`): Bash (`Set-BingWallpaper.sh`), Swift/Foundation na čítanie JSON, `curl`, `sips`, AppleScript/System Events, inštalátor `install.sh` vytvárajúci LaunchAgent a `uninstall.sh`.
 
 Vetvy sú nezávislé a zmeny treba vyhodnocovať pre každú platformu osobitne.
@@ -29,11 +29,13 @@ Obrázky sú pomenované ako `YYYYMMDD_<ID>_UHD.jpg` alebo `YYYYMMDD_<ID>_FHD.jp
 
 ### Inštalácia a umiestnenie
 
-`install.ps1` sa spúšťa z priečinka `windows` bez administrátorských práv:
+Používateľ dvakrát klikne na `install.cmd` v priečinku `windows`. Ten bez administrátorských práv spustí:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "%~dp0install.ps1"
 ```
+
+PowerShell sa volá plnou cestou, aby inštalácia nezávisela od premennej `PATH`. Pri chybe vypíše hlásenie, okno nechá otvorené (`pause`) a vráti nenulový kód. `uninstall.cmd` funguje rovnako a parametre (napr. `-RemoveImages`) posúva ďalej do `uninstall.ps1`.
 
 Inštalátor urobí tieto kroky:
 
@@ -140,8 +142,8 @@ macOS vetva pozadie uzamknutej ani prihlasovacej obrazovky nenastavuje.
 | UHD → FHD | Áno | Áno |
 | Cache `daily` | Áno, s kontrolou existujúceho obrázka | Áno, bez opätovnej validácie |
 | Logovanie | `wallpaper.log` | `wallpaper.log` + launchd logy |
-| Inštalátor pre aktuálneho používateľa | `install.ps1` | `install.sh` |
-| Odinštalátor | `uninstall.ps1` | `uninstall.sh` |
+| Inštalátor pre aktuálneho používateľa | `install.cmd` → `install.ps1` | `install.sh` |
+| Odinštalátor | `uninstall.cmd` → `uninstall.ps1` | `uninstall.sh` |
 | Pri prihlásení | Áno | Áno (`RunAtLoad`) |
 | Pri odomknutí | Áno (`SessionUnlock`) | Nie |
 | Približne každých 24 h | Nie | Áno (`StartInterval`) |
@@ -153,7 +155,7 @@ macOS vetva pozadie uzamknutej ani prihlasovacej obrazovky nenastavuje.
 | Časť | Stav |
 |---|---|
 | Windows – `Set-BingWallpaper.ps1` + VBS cez Plánovač úloh | **Prevádzkovo overené** (log 26. 10. – 7. 11. 2026, pôvodná inštalácia s ručne importovaným XML) |
-| Windows – `install.ps1`, `uninstall.ps1`, `-ExecutionPolicy Bypass` vo VBS | **Implementované, zatiaľ neotestované** |
+| Windows – `install.cmd`/`.ps1`, `uninstall.cmd`/`.ps1`, `-ExecutionPolicy Bypass` vo VBS | **Manuálne overené** 28. 11. 2026 na Windows 11 (spustené bez zvýšenia práv, UAC; na čisto štandardnom účte zatiaľ nepotvrdené): inštalácia, opakovaná inštalácia, beh z cesty s medzerou a diakritikou, cache, odinštalovanie, chybový kód pri chýbajúcom súbore. Trigger `SessionUnlock` vytvorený, reálne odomknutie zatiaľ nepotvrdené. |
 | macOS – manuálne spustenie a `osascript` | **Manuálne overené** na Tahoe 26.6 |
 | macOS – automatický beh po reštarte alebo prihlásení | **Nepotvrdené** |
 | macOS – `uninstall.sh` | **Implementované, zatiaľ neotestované** |
@@ -176,3 +178,4 @@ macOS vetva pozadie uzamknutej ani prihlasovacej obrazovky nenastavuje.
 - Neukladať do repozitára stiahnuté obrázky ani logy (pozri `.gitignore`).
 - Nové funkcie testovať na konkrétnej platforme a v dokumentácii rozlišovať **implementované**, **manuálne overené** a **plánované**.
 - Skripty pre Windows PowerShell 5.1 písať v ASCII alebo ukladať ako UTF-8 s BOM, inak sa diakritika zobrazí nesprávne.
+- Konce riadkov určuje `.gitattributes`: `.cmd`, `.ps1`, `.vbs` s CRLF, `.sh` s LF. Platí to aj pre ZIP stiahnutý z GitHubu.
