@@ -1,0 +1,19 @@
+# Stiahnuté obrázky (cache)
+daily/
+*.jpg
+*.tmp
+.bing.*
+
+# Logy
+*.log
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# macOS
+.DS_Store
+
+# Editory
+.vscode/
+.idea/
