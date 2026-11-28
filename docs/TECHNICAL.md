@@ -164,7 +164,7 @@ macOS vetva pozadie uzamknutej ani prihlasovacej obrazovky nenastavuje.
 | macOS – manuálne spustenie a `osascript` | **Manuálne overené** na Tahoe 26.6 |
 | macOS – automatický beh po reštarte alebo prihlásení | **Nepotvrdené** |
 | macOS – čítanie JSON cez JXA namiesto Swiftu | **Manuálne overené** 28. 11. 2026 na Macu bez *Command Line Developer Tools* (inštalácia a okamžitá zmena tapety) |
-| macOS – kopírovanie `uninstall.sh` pri inštalácii a výpis na konci | **Implementované**, skúšobne spustené mimo Macu (bash so simulovaným `launchctl`), na Macu zatiaľ neotestované |
+| macOS – kopírovanie `uninstall.sh` pri inštalácii a výpis na konci | **Manuálne overené** 28. 11. 2026 na Macu |
 | macOS – `uninstall.sh` | **Implementované, zatiaľ neotestované** |
 
 ## 7. Známe obmedzenia a plánované zlepšenia
