@@ -161,7 +161,7 @@ bing-daily-wallpaper/
 │   ├── Set-BingWallpaper.ps1   # hlavný skript
 │   ├── Run-BingWallpaper.vbs   # skryté spustenie bez okna PowerShellu
 │   ├── install.cmd             # inštalácia dvojklikom
-│   ├── install.ps1             # samotný inštalátor (spúšťa ho install.cmd)
+│   ├── Install-BingWallpaper.ps1 # samotný inštalátor (spúšťa ho install.cmd)
 │   ├── uninstall.cmd           # odinštalovanie dvojklikom
 │   └── uninstall.ps1
 ├── macos/

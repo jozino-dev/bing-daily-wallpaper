@@ -1,6 +1,6 @@
 # Bing Daily Wallpaper - Windows installer
 # Installs for the current user only. No administrator rights required.
-# Usage: powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+# Usage: powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-BingWallpaper.ps1
 
 $ErrorActionPreference = "Stop"
 
@@ -18,7 +18,7 @@ New-Item -ItemType Directory -Path $Dest -Force | Out-Null
 foreach ($File in $Files) {
     $From = Join-Path $Source $File
     if (-not (Test-Path $From)) {
-        throw "Missing file: $From (run install.ps1 from the 'windows' folder)"
+        throw "Missing file: $From (run install.cmd from the 'windows' folder)"
     }
     Copy-Item -Path $From -Destination $Dest -Force
     # Remove the "downloaded from internet" mark
