@@ -78,8 +78,7 @@ Inštalátor urobí tieto kroky:
 Pri prvom spustení sa macOS opýta, či môže Terminál alebo `bash` ovládať **System Events**. Klikni na **Povoliť**.
 Ak si to omylom zamietol, povolenie zapneš v *Nastavenia systému → Súkromie a bezpečnosť → Automatizácia*.
 
-> Skript na spracovanie odpovede z Bingu používa Swift. Ak sa objaví výzva na inštaláciu
-> *Command Line Developer Tools*, potvrď ju alebo spusti `xcode-select --install`.
+> Skript nepotrebuje inštalovať nič ďalšie (ani *Command Line Developer Tools*), používa iba nástroje, ktoré sú v macOS.
 
 **Kedy sa tapeta aktualizuje:** pri prihlásení a potom približne každých 24 hodín.
 

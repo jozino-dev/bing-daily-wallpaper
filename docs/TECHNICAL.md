@@ -1,6 +1,6 @@
 # Bing Daily Wallpaper – technická dokumentácia
 
-**Verzia dokumentácie:** 1.4
+**Verzia dokumentácie:** 1.5
 **Aktualizácia:** 28. 11. 2026
 **Platformy:** Windows 10/11, macOS (manuálne overené na Tahoe 26.6)
 
@@ -11,7 +11,7 @@ Návod na inštaláciu pre používateľov je v [README](../README.md). Tento do
 Projekt automaticky získava aktuálny denný obrázok z Microsoft Bing pre zvolený región (predvolene `sk-SK`) a nastavuje ho ako tapetu pracovnej plochy. Má **dve samostatné implementácie** so spoločným zdrojom obrázkov:
 
 - **Windows** (`windows/`): PowerShell (`Set-BingWallpaper.ps1`), skrytý spúšťač VBScript (`Run-BingWallpaper.vbs`), inštalátor `BingWallpaper-Install-script.ps1` a `BingWallpaper-Uninstall-script.ps1` (spúšťané dvojklikom cez `install.cmd` / `uninstall.cmd`), ktoré vytvárajú a odstraňujú úlohu v Plánovači úloh.
-- **macOS** (`macos/`): Bash (`Set-BingWallpaper.sh`), Swift/Foundation na čítanie JSON, `curl`, `sips`, AppleScript/System Events, inštalátor `install.sh` vytvárajúci LaunchAgent a `uninstall.sh`.
+- **macOS** (`macos/`): Bash (`Set-BingWallpaper.sh`), JavaScript for Automation (`osascript -l JavaScript`) na čítanie JSON, `curl`, `sips`, AppleScript/System Events, inštalátor `install.sh` vytvárajúci LaunchAgent a `uninstall.sh`.
 
 Vetvy sú nezávislé a zmeny treba vyhodnocovať pre každú platformu osobitne.
 
@@ -115,7 +115,7 @@ Používa `launchctl bootout` (ak už registrácia existuje), `launchctl bootstr
 ### Implementácia
 
 - `curl` volá Bing API a sťahuje obrázky s časovými limitmi.
-- `/usr/bin/swift` a `Foundation.JSONSerialization` spracujú JSON bez `jq`. Na Macu bez *Command Line Developer Tools* systém ponúkne ich inštaláciu.
+- `/usr/bin/osascript -l JavaScript` (JXA, súčasť macOS od 10.10) spracuje JSON cez `JSON.parse` bez `jq`. JSON sa odovzdáva ako argument. Pôvodne sa používal `/usr/bin/swift`, ten však na Macu bez *Command Line Developer Tools* nefunguje: systém ponúkne ich inštaláciu, skript medzitým skončí chybou a tapeta sa nezmení. Do skriptov preto nepridávať závislosti na Swift, Python 3 (`/usr/bin/python3` je tiež len zástupca CLT), `git` ani `make`.
 - `sips -g pixelWidth -g pixelHeight` overuje rozmery nového súboru.
 - `/usr/bin/osascript` cez `System Events` prejde všetky `desktops` a na každú nastaví obrázok. Vyžaduje povolenie *Automatizácia*.
 - Pri opätovnom použití **existujúceho** obrázka sa rozmery znovu neoverujú. V tom sa vetva líši od Windows.
@@ -162,6 +162,7 @@ macOS vetva pozadie uzamknutej ani prihlasovacej obrazovky nenastavuje.
 | Windows – `install.cmd`/`.ps1`, `uninstall.cmd`/`.ps1`, `-ExecutionPolicy Bypass` vo VBS | **Manuálne overené** 28. 11. 2026 na Windows 11 (spustené bez zvýšenia práv, UAC; na čisto štandardnom účte zatiaľ nepotvrdené): inštalácia, opakovaná inštalácia, beh z cesty s medzerou a diakritikou, cache, odinštalovanie, chybový kód pri chýbajúcom súbore. Trigger `SessionUnlock` vytvorený, reálne odomknutie zatiaľ nepotvrdené. |
 | macOS – manuálne spustenie a `osascript` | **Manuálne overené** na Tahoe 26.6 |
 | macOS – automatický beh po reštarte alebo prihlásení | **Nepotvrdené** |
+| macOS – čítanie JSON cez JXA namiesto Swiftu | **Implementované, zatiaľ neotestované** na Macu |
 | macOS – `uninstall.sh` | **Implementované, zatiaľ neotestované** |
 
 ## 7. Známe obmedzenia a plánované zlepšenia
