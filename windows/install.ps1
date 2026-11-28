@@ -1,0 +1,73 @@
+# Bing Daily Wallpaper - Windows installer
+# Installs for the current user only. No administrator rights required.
+# Usage: powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+
+$ErrorActionPreference = "Stop"
+
+$TaskName = "BingDailyWallpaper"
+$Source   = $PSScriptRoot
+$Dest     = Join-Path $env:LOCALAPPDATA "BingWallpaper"
+$Files    = @("Set-BingWallpaper.ps1", "Run-BingWallpaper.vbs")
+$User     = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+
+Write-Host "Installing Bing Daily Wallpaper for $User"
+
+# 1. Copy scripts
+New-Item -ItemType Directory -Path $Dest -Force | Out-Null
+
+foreach ($File in $Files) {
+    $From = Join-Path $Source $File
+    if (-not (Test-Path $From)) {
+        throw "Missing file: $From (run install.ps1 from the 'windows' folder)"
+    }
+    Copy-Item -Path $From -Destination $Dest -Force
+    # Remove the "downloaded from internet" mark
+    Unblock-File -Path (Join-Path $Dest $File)
+}
+
+Write-Host "Scripts copied to $Dest"
+
+# 2. Scheduled task: at logon (+10 s) and at session unlock
+$Launcher = Join-Path $Dest "Run-BingWallpaper.vbs"
+
+$Action = New-ScheduledTaskAction `
+    -Execute "wscript.exe" `
+    -Argument "`"$Launcher`""
+
+$LogonTrigger = New-ScheduledTaskTrigger -AtLogOn -User $User
+$LogonTrigger.Delay = "PT10S"
+
+$StateClass = Get-CimClass `
+    -Namespace "Root/Microsoft/Windows/TaskScheduler" `
+    -ClassName "MSFT_TaskSessionStateChangeTrigger"
+$UnlockTrigger = New-CimInstance -CimClass $StateClass -ClientOnly
+$UnlockTrigger.StateChange = 8   # TASK_SESSION_UNLOCK
+$UnlockTrigger.UserId = $User
+$UnlockTrigger.Enabled = $true
+
+$Principal = New-ScheduledTaskPrincipal `
+    -UserId $User `
+    -LogonType Interactive `
+    -RunLevel Limited
+
+$Settings = New-ScheduledTaskSettingsSet `
+    -AllowStartIfOnBatteries `
+    -DontStopIfGoingOnBatteries `
+    -MultipleInstances IgnoreNew `
+    -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
+
+Register-ScheduledTask `
+    -TaskName $TaskName `
+    -Description "Sets the daily Bing image as desktop wallpaper (at logon and unlock)." `
+    -Action $Action `
+    -Trigger @($LogonTrigger, $UnlockTrigger) `
+    -Principal $Principal `
+    -Settings $Settings `
+    -Force | Out-Null
+
+Write-Host "Scheduled task '$TaskName' created"
+
+# 3. Run now
+Start-ScheduledTask -TaskName $TaskName
+Write-Host "Wallpaper update started. Log: $Dest\wallpaper.log"
+Write-Host "Done. You can delete the downloaded folder."

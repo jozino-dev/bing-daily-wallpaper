@@ -1,0 +1,178 @@
+# Bing Daily Wallpaper – technická dokumentácia
+
+**Verzia dokumentácie:** 1.1
+**Aktualizácia:** 28. 11. 2026
+**Platformy:** Windows 10/11, macOS (manuálne overené na Tahoe 26.6)
+
+Návod na inštaláciu pre používateľov je v [README](../README.md). Tento dokument je určený na ďalší vývoj.
+
+## 1. Účel a vetvy projektu
+
+Projekt automaticky získava aktuálny denný obrázok z Microsoft Bing pre zvolený región (predvolene `sk-SK`) a nastavuje ho ako tapetu pracovnej plochy. Má **dve samostatné implementácie** so spoločným zdrojom obrázkov:
+
+- **Windows** (`windows/`): PowerShell (`Set-BingWallpaper.ps1`), skrytý spúšťač VBScript (`Run-BingWallpaper.vbs`), inštalátor `install.ps1` a `uninstall.ps1`, ktoré vytvárajú a odstraňujú úlohu v Plánovači úloh.
+- **macOS** (`macos/`): Bash (`Set-BingWallpaper.sh`), Swift/Foundation na čítanie JSON, `curl`, `sips`, AppleScript/System Events, inštalátor `install.sh` vytvárajúci LaunchAgent a `uninstall.sh`.
+
+Vetvy sú nezávislé a zmeny treba vyhodnocovať pre každú platformu osobitne.
+
+## 2. Spoločný tok spracovania
+
+1. Získať JSON z `https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=<región>`.
+2. Z odpovede vyčítať `startdate` a `urlbase` a z URL odvodiť identifikátor obrázka.
+3. Najprv skúsiť UHD (`3840 × 2160`), potom záložný variant `1920 × 1080` (FHD).
+4. Ak je obrázok už v priečinku `daily`, použiť ho. Inak ho stiahnuť a overiť rozlíšenie.
+5. Nastaviť tapetu systémovým mechanizmom príslušnej platformy a zapísať výsledok do `wallpaper.log`.
+
+Obrázky sú pomenované ako `YYYYMMDD_<ID>_UHD.jpg` alebo `YYYYMMDD_<ID>_FHD.jpg`, napríklad `20261025_OHR.MaligneFest_ROW1322674228_UHD.jpg`. Bing API je externá, nedokumentovaná závislosť a jeho správanie sa môže zmeniť.
+
+## 3. Windows vetva
+
+### Inštalácia a umiestnenie
+
+`install.ps1` sa spúšťa z priečinka `windows` bez administrátorských práv:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+Inštalátor urobí tieto kroky:
+
+1. skopíruje `Set-BingWallpaper.ps1` a `Run-BingWallpaper.vbs` do `%LOCALAPPDATA%\BingWallpaper` a odstráni z nich značku „stiahnuté z internetu“ (`Unblock-File`),
+2. zaregistruje úlohu **`BingDailyWallpaper`** pre aktuálneho používateľa (`WindowsIdentity.GetCurrent()`) s `LogonType Interactive` a `RunLevel Limited`,
+3. úlohu hneď spustí.
+
+Po inštalácii:
+
+```text
+%LOCALAPPDATA%\BingWallpaper\
+  Set-BingWallpaper.ps1
+  Run-BingWallpaper.vbs
+  wallpaper.log
+  daily\
+```
+
+Žiadny používateľ, SID ani cesta nie sú v repozitári natvrdo zapísané. Úloha sa vytvára dynamicky pre toho, kto inštalátor spustí.
+
+### Spúšťacie podmienky úlohy
+
+- `AtLogOn` pre aktuálneho používateľa s oneskorením **10 sekúnd**,
+- `MSFT_TaskSessionStateChangeTrigger` so `StateChange = 8` (**SessionUnlock**), vytvorený cez CIM, pretože `New-ScheduledTaskTrigger` odomknutie nepodporuje,
+- akcia `wscript.exe "%LOCALAPPDATA%\BingWallpaper\Run-BingWallpaper.vbs"`,
+- `MultipleInstances IgnoreNew`, beh aj na batériu, časový limit 10 minút.
+
+**Samostatný 24-hodinový časovač úloha neobsahuje.**
+
+`Run-BingWallpaper.vbs` spustí `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ...` skryto (`shell.Run ..., 0, False`). `-ExecutionPolicy Bypass` je potrebný, lebo na Windows klientoch je predvolená politika `Restricted`. Politiku nastavenú cez skupinovú politiku (GPO) tento parameter neprepíše.
+
+### Tapeta a uzamknutá obrazovka
+
+Na tapetu pracovnej plochy sa používa Windows API `SystemParametersInfo` / `SPI_SETDESKWALLPAPER` so štýlom *Fill* (`WallpaperStyle = 10`).
+
+Uzamknutú obrazovku sa skript pokúša nastaviť cez WinRT `Windows.System.UserProfile.LockScreen`. Predtým kontroluje politiku `HKLM\SOFTWARE\Policies\Microsoft\Windows\Personalization` / `NoChangingLockScreen`. Na spravovaných (firemných) počítačoch je zmena zvyčajne zablokovaná a v logu sa objaví `Lock Screen skipped: blocked by Windows policy.` Úspešné nastavenie uzamknutej obrazovky nie je garantované.
+
+### Validácia a cache
+
+Rozmery sa overujú cez `System.Drawing`, aj pri súboroch, ktoré sú už v cache. UHD vyžaduje aspoň 3840 × 2160, FHD presne 1920 × 1080. Sťahuje sa do dočasného súboru `*.tmp`, ktorý sa na cieľové miesto presunie až po validácii.
+
+### Odinštalovanie
+
+`uninstall.ps1` odstráni úlohu `BingDailyWallpaper`, skripty aj logy. Priečinok `daily` ponechá. Prepínač `-RemoveImages` odstráni celý `%LOCALAPPDATA%\BingWallpaper`.
+
+## 4. macOS vetva
+
+### Inštalácia a umiestnenie
+
+```bash
+cd macos
+bash install.sh
+```
+
+Inštalátor skopíruje hlavný skript do:
+
+```text
+~/Library/Application Support/BingWallpaper/
+  Set-BingWallpaper.sh
+  wallpaper.log
+  launchd.out.log
+  launchd.err.log
+  daily/
+```
+
+A vytvorí `~/Library/LaunchAgents/local.bing.dailywallpaper.plist` s týmito hodnotami:
+
+- `RunAtLoad = true`: spustenie pri načítaní agenta, napríklad po prihlásení,
+- `StartInterval = 86400`: približne raz za 24 hodín,
+- výstupy do `launchd.out.log` a `launchd.err.log`.
+
+Používa `launchctl bootout` (ak už registrácia existuje), `launchctl bootstrap` a `launchctl kickstart`. Samostatný trigger na **odomknutie** ani **prebudenie** Macu neexistuje a interval nezaručuje spustenie v presnej sekunde.
+
+### Implementácia
+
+- `curl` volá Bing API a sťahuje obrázky s časovými limitmi.
+- `/usr/bin/swift` a `Foundation.JSONSerialization` spracujú JSON bez `jq`. Na Macu bez *Command Line Developer Tools* systém ponúkne ich inštaláciu.
+- `sips -g pixelWidth -g pixelHeight` overuje rozmery nového súboru.
+- `/usr/bin/osascript` cez `System Events` prejde všetky `desktops` a na každú nastaví obrázok. Vyžaduje povolenie *Automatizácia*.
+- Pri opätovnom použití **existujúceho** obrázka sa rozmery znovu neoverujú. V tom sa vetva líši od Windows.
+- `set -euo pipefail`, logovanie do `wallpaper.log` a pri chybe nenulový návratový kód.
+
+### Odinštalovanie
+
+`uninstall.sh` urobí `launchctl bootout`, zmaže plist, skript aj logy a priečinok `daily` ponechá. Parameter `--remove-images` odstráni celý priečinok.
+
+### Diagnostika
+
+```bash
+launchctl print gui/$(id -u)/local.bing.dailywallpaper
+tail -f "$HOME/Library/Application Support/BingWallpaper/wallpaper.log"
+tail -n 50 "$HOME/Library/Application Support/BingWallpaper/launchd.err.log"
+bash "$HOME/Library/Application Support/BingWallpaper/Set-BingWallpaper.sh"
+```
+
+### Uzamknutá obrazovka
+
+macOS vetva pozadie uzamknutej ani prihlasovacej obrazovky nenastavuje.
+
+## 5. Porovnanie
+
+| Funkcia | Windows | macOS |
+|---|---|---|
+| Bing API, región `sk-SK` | Áno | Áno |
+| UHD → FHD | Áno | Áno |
+| Cache `daily` | Áno, s kontrolou existujúceho obrázka | Áno, bez opätovnej validácie |
+| Logovanie | `wallpaper.log` | `wallpaper.log` + launchd logy |
+| Inštalátor pre aktuálneho používateľa | `install.ps1` | `install.sh` |
+| Odinštalátor | `uninstall.ps1` | `uninstall.sh` |
+| Pri prihlásení | Áno | Áno (`RunAtLoad`) |
+| Pri odomknutí | Áno (`SessionUnlock`) | Nie |
+| Približne každých 24 h | Nie | Áno (`StartInterval`) |
+| Nastavenie pracovnej plochy | Windows API | AppleScript / System Events |
+| Uzamknutá obrazovka | Pokus cez WinRT | Nie |
+
+## 6. Stav overenia
+
+| Časť | Stav |
+|---|---|
+| Windows – `Set-BingWallpaper.ps1` + VBS cez Plánovač úloh | **Prevádzkovo overené** (log 26. 10. – 7. 11. 2026, pôvodná inštalácia s ručne importovaným XML) |
+| Windows – `install.ps1`, `uninstall.ps1`, `-ExecutionPolicy Bypass` vo VBS | **Implementované, zatiaľ neotestované** |
+| macOS – manuálne spustenie a `osascript` | **Manuálne overené** na Tahoe 26.6 |
+| macOS – automatický beh po reštarte alebo prihlásení | **Nepotvrdené** |
+| macOS – `uninstall.sh` | **Implementované, zatiaľ neotestované** |
+
+## 7. Známe obmedzenia a plánované zlepšenia
+
+1. **macOS:** kontrola aktuálnosti po prebudení alebo odomknutí.
+2. **macOS:** validovať aj obrázky nájdené v cache.
+3. **Obe vetvy:** automatické mazanie starých obrázkov alebo limit veľkosti cache.
+4. **Obe vetvy:** konfigurácia mimo skriptu (región, diagnostický režim), aby úpravy prežili aktualizáciu.
+5. **Windows:** voliteľný denný časový trigger pre počítače, ktoré sa dlho neodomykajú.
+6. **macOS:** otestovať viac monitorov a Spaces.
+
+## 8. Pravidlá pre ďalší vývoj
+
+- Zachovať samostatné Windows a macOS vetvy a neprenášať systémovo špecifické API medzi nimi.
+- Zachovať prioritu UHD → FHD, cache a zrozumiteľné logovanie.
+- Nevyžadovať administrátorské práva. Inštalovať iba pre aktuálneho používateľa.
+- Do repozitára nikdy nezapisovať konkrétne používateľské mená, SID, doménové kontá ani firemné cesty.
+- Neukladať do repozitára stiahnuté obrázky ani logy (pozri `.gitignore`).
+- Nové funkcie testovať na konkrétnej platforme a v dokumentácii rozlišovať **implementované**, **manuálne overené** a **plánované**.
+- Skripty pre Windows PowerShell 5.1 písať v ASCII alebo ukladať ako UTF-8 s BOM, inak sa diakritika zobrazí nesprávne.

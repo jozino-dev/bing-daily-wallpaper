@@ -58,8 +58,7 @@ Klikni na **Code → Download ZIP**. ZIP sa zvyčajne rozbalí automaticky v pri
 
 ```bash
 cd ~/Downloads/bing-daily-wallpaper-main/macos
-chmod +x install.sh
-./install.sh
+bash install.sh
 ```
 
 Inštalátor urobí tieto kroky:
@@ -112,10 +111,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1
 **macOS** – v priečinku `macos`:
 
 ```bash
-./uninstall.sh
+bash uninstall.sh
 ```
 
-Odinštalovanie odstráni plánovanú úlohu alebo LaunchAgent spolu so skriptmi. Aktuálna tapeta zostane nastavená.
+Odinštalovanie odstráni plánovanú úlohu alebo LaunchAgent, skripty aj logy. Aktuálna tapeta zostane nastavená.
+Stiahnuté obrázky v priečinku `daily` sa ponechajú. Ak ich chceš zmazať tiež, pridaj parameter `-RemoveImages` (Windows) alebo `--remove-images` (macOS).
 
 ---
 
