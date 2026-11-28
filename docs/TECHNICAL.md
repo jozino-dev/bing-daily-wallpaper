@@ -1,6 +1,6 @@
 # Bing Daily Wallpaper – technická dokumentácia
 
-**Verzia dokumentácie:** 1.5
+**Verzia dokumentácie:** 1.6
 **Aktualizácia:** 28. 11. 2026
 **Platformy:** Windows 10/11, macOS (manuálne overené na Tahoe 26.6)
 
@@ -93,11 +93,12 @@ cd macos
 bash install.sh
 ```
 
-Inštalátor skopíruje hlavný skript do:
+Inštalátor skopíruje hlavný skript aj odinštalátor do:
 
 ```text
 ~/Library/Application Support/BingWallpaper/
   Set-BingWallpaper.sh
+  uninstall.sh
   wallpaper.log
   launchd.out.log
   launchd.err.log
@@ -123,7 +124,7 @@ Používa `launchctl bootout` (ak už registrácia existuje), `launchctl bootstr
 
 ### Odinštalovanie
 
-`uninstall.sh` urobí `launchctl bootout`, zmaže plist, skript aj logy a priečinok `daily` ponechá. Parameter `--remove-images` odstráni celý priečinok.
+`uninstall.sh` urobí `launchctl bootout`, zmaže plist, skripty (aj seba, čo je pri bashi bezpečné) aj logy a priečinok `daily` ponechá. Parameter `--remove-images` odstráni celý priečinok.
 
 ### Diagnostika
 
@@ -162,7 +163,8 @@ macOS vetva pozadie uzamknutej ani prihlasovacej obrazovky nenastavuje.
 | Windows – `install.cmd`/`.ps1`, `uninstall.cmd`/`.ps1`, `-ExecutionPolicy Bypass` vo VBS | **Manuálne overené** 28. 11. 2026 na Windows 11 (spustené bez zvýšenia práv, UAC; na čisto štandardnom účte zatiaľ nepotvrdené): inštalácia, opakovaná inštalácia, beh z cesty s medzerou a diakritikou, cache, odinštalovanie, chybový kód pri chýbajúcom súbore. Trigger `SessionUnlock` vytvorený, reálne odomknutie zatiaľ nepotvrdené. |
 | macOS – manuálne spustenie a `osascript` | **Manuálne overené** na Tahoe 26.6 |
 | macOS – automatický beh po reštarte alebo prihlásení | **Nepotvrdené** |
-| macOS – čítanie JSON cez JXA namiesto Swiftu | **Implementované, zatiaľ neotestované** na Macu |
+| macOS – čítanie JSON cez JXA namiesto Swiftu | **Manuálne overené** 28. 11. 2026 na Macu bez *Command Line Developer Tools* (inštalácia a okamžitá zmena tapety) |
+| macOS – kopírovanie `uninstall.sh` pri inštalácii a výpis na konci | **Implementované**, skúšobne spustené mimo Macu (bash so simulovaným `launchctl`), na Macu zatiaľ neotestované |
 | macOS – `uninstall.sh` | **Implementované, zatiaľ neotestované** |
 
 ## 7. Známe obmedzenia a plánované zlepšenia

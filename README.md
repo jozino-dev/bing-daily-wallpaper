@@ -69,9 +69,11 @@ bash install.sh
 
 Inštalátor urobí tieto kroky:
 
-- skopíruje skript do `~/Library/Application Support/BingWallpaper`,
+- skopíruje skript aj odinštalátor do `~/Library/Application Support/BingWallpaper`,
 - vytvorí LaunchAgent `local.bing.dailywallpaper`,
 - tapetu hneď nastaví.
+
+Rozbalený ZIP potom môžeš zmazať. Inštalátor ti na konci vypíše príkaz na odinštalovanie.
 
 **3. Povoľ prístup**
 
@@ -109,14 +111,16 @@ Iné regióny: `cs-CZ`, `de-DE`, `en-GB`, `en-US`, `ja-JP`. Každý región mô�
 
 **Windows** – dvakrát klikni na **`uninstall.cmd`** v priečinku `%LOCALAPPDATA%\BingWallpaper` (do Prieskumníka ho môžeš vložiť do adresného riadka). Ak máš ešte rozbalený ZIP, funguje aj `uninstall.cmd` v jeho priečinku `windows`.
 
-**macOS** – v priečinku `macos`:
+**macOS** – v Termináli spusti:
 
 ```bash
-bash uninstall.sh
+bash "$HOME/Library/Application Support/BingWallpaper/uninstall.sh"
 ```
 
+Ak máš ešte rozbalený ZIP, funguje aj `bash uninstall.sh` v jeho priečinku `macos`.
+
 Odinštalovanie odstráni plánovanú úlohu alebo LaunchAgent, skripty aj logy. Aktuálna tapeta zostane nastavená.
-Stiahnuté obrázky v priečinku `daily` sa ponechajú. Ak ich chceš zmazať tiež, spusti v termináli `uninstall.cmd -RemoveImages` (Windows) alebo `bash uninstall.sh --remove-images` (macOS).
+Stiahnuté obrázky v priečinku `daily` sa ponechajú. Ak ich chceš zmazať tiež, spusti v termináli `uninstall.cmd -RemoveImages` (Windows) alebo `uninstall.sh --remove-images` (macOS).
 
 ---
 
