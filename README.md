@@ -26,7 +26,10 @@ Funguje na **Windows 10/11** aj **macOS** a nepotrebuje administrátorské práv
 
 **1. Stiahni projekt**
 
-Na tejto stránke klikni na **Code → Download ZIP** a rozbaľ ho, napríklad do priečinka *Stiahnuté súbory*.
+**[⬇ Download ZIP](https://github.com/jozino-dev/bing-daily-wallpaper/archive/refs/heads/main.zip)**
+
+Stiahnutý súbor `bing-daily-wallpaper-main.zip` rozbaľ: klikni naň pravým tlačidlom a vyber **Extrahovať všetko…**.
+Inštalátor nespúšťaj priamo z otvoreného ZIPu, nenašiel by ostatné súbory.
 
 **2. Spusti inštalátor**
 
@@ -53,7 +56,9 @@ Rozbalený ZIP potom môžeš zmazať. Odinštalátor `uninstall.cmd` zostane v 
 
 **1. Stiahni projekt**
 
-Klikni na **Code → Download ZIP**. ZIP sa zvyčajne rozbalí automaticky v priečinku *Downloads*.
+**[⬇ Download ZIP](https://github.com/jozino-dev/bing-daily-wallpaper/archive/refs/heads/main.zip)**
+
+Safari ZIP zvyčajne rozbalí automaticky v priečinku *Downloads*. Ak nie, dvakrát naň klikni.
 
 **2. Spusti inštalátor v Termináli**
 
