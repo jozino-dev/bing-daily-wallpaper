@@ -1,0 +1,183 @@
+# Bing Daily Wallpaper
+
+Každý deň nastaví aktuálny obrázok z [Microsoft Bing](https://www.bing.com) ako tapetu pracovnej plochy.
+Funguje na **Windows 10/11** aj **macOS** a nepotrebuje administrátorské práva.
+
+- uprednostňuje rozlíšenie **UHD (3840 × 2160)**, a keď nie je k dispozícii, použije **Full HD**,
+- obrázky si ukladá do lokálnej cache, takže rovnaký obrázok sa nesťahuje znova,
+- všetko zapisuje do logu (`wallpaper.log`),
+- beží na pozadí, bez okien a bez zásahu používateľa.
+
+---
+
+## Obsah
+
+- [Inštalácia – Windows](#inštalácia--windows)
+- [Inštalácia – macOS](#inštalácia--macos)
+- [Nastavenia](#nastavenia)
+- [Odinštalovanie](#odinštalovanie)
+- [Riešenie problémov](#riešenie-problémov)
+- [Štruktúra repozitára](#štruktúra-repozitára)
+- [Licencia](#licencia)
+
+---
+
+## Inštalácia – Windows
+
+**1. Stiahni projekt**
+
+Na tejto stránke klikni na **Code → Download ZIP** a rozbaľ ho, napríklad do priečinka *Stiahnuté súbory*.
+
+**2. Spusti inštalátor**
+
+Otvor priečinok `windows`, klikni do adresného riadka Prieskumníka, napíš `powershell` a stlač Enter. Potom spusti:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+Inštalátor urobí tieto kroky:
+
+- skopíruje skripty do `%LOCALAPPDATA%\BingWallpaper`,
+- vytvorí v Plánovači úloh úlohu **BingDailyWallpaper** pre aktuálne prihláseného používateľa,
+- tapetu hneď nastaví.
+
+Rozbalený ZIP potom môžeš zmazať.
+
+**Kedy sa tapeta aktualizuje:** pri prihlásení (po 10 sekundách) a pri každom odomknutí počítača.
+
+---
+
+## Inštalácia – macOS
+
+**1. Stiahni projekt**
+
+Klikni na **Code → Download ZIP**. ZIP sa zvyčajne rozbalí automaticky v priečinku *Downloads*.
+
+**2. Spusti inštalátor v Termináli**
+
+```bash
+cd ~/Downloads/bing-daily-wallpaper-main/macos
+chmod +x install.sh
+./install.sh
+```
+
+Inštalátor urobí tieto kroky:
+
+- skopíruje skript do `~/Library/Application Support/BingWallpaper`,
+- vytvorí LaunchAgent `local.bing.dailywallpaper`,
+- tapetu hneď nastaví.
+
+**3. Povoľ prístup**
+
+Pri prvom spustení sa macOS opýta, či môže Terminál alebo `bash` ovládať **System Events**. Klikni na **Povoliť**.
+Ak si to omylom zamietol, povolenie zapneš v *Nastavenia systému → Súkromie a bezpečnosť → Automatizácia*.
+
+> Skript na spracovanie odpovede z Bingu používa Swift. Ak sa objaví výzva na inštaláciu
+> *Command Line Developer Tools*, potvrď ju alebo spusti `xcode-select --install`.
+
+**Kedy sa tapeta aktualizuje:** pri prihlásení a potom približne každých 24 hodín.
+
+---
+
+## Nastavenia
+
+Nastavenia sú na začiatku hlavného skriptu. Po zmene v nainštalovanej kópii netreba nič reštartovať, prejaví sa pri ďalšom spustení.
+
+| Nastavenie | Windows (`Set-BingWallpaper.ps1`) | macOS (`Set-BingWallpaper.sh`) | Predvolené |
+|---|---|---|---|
+| Región Bingu | `$Market` | `MARKET` | `sk-SK` |
+| Tapeta pracovnej plochy | `$SetDesktopWallpaper` | vždy zapnuté | zapnuté |
+| Uzamknutá obrazovka | `$SetLockScreenWallpaper` | nie je podporované | zapnuté |
+
+Iné regióny: `cs-CZ`, `de-DE`, `en-GB`, `en-US`, `ja-JP`. Každý región môže mať v daný deň iný obrázok.
+
+**Umiestnenie nainštalovaných súborov:**
+
+| | Windows | macOS |
+|---|---|---|
+| Skripty a log | `%LOCALAPPDATA%\BingWallpaper` | `~/Library/Application Support/BingWallpaper` |
+| Obrázky | `...\BingWallpaper\daily` | `.../BingWallpaper/daily` |
+
+---
+
+## Odinštalovanie
+
+**Windows** – v priečinku `windows`:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1
+```
+
+**macOS** – v priečinku `macos`:
+
+```bash
+./uninstall.sh
+```
+
+Odinštalovanie odstráni plánovanú úlohu alebo LaunchAgent spolu so skriptmi. Aktuálna tapeta zostane nastavená.
+
+---
+
+## Riešenie problémov
+
+Ako prvé sa pozri do logu:
+
+```powershell
+# Windows
+Get-Content "$env:LOCALAPPDATA\BingWallpaper\wallpaper.log" -Tail 20
+```
+
+```bash
+# macOS
+tail -n 20 "$HOME/Library/Application Support/BingWallpaper/wallpaper.log"
+```
+
+| Hláška v logu | Čo znamená |
+|---|---|
+| `Using cached UHD: ...` | Všetko v poriadku, dnešný obrázok už bol stiahnutý. |
+| `The remote name could not be resolved` / `Bing API unavailable` | Pri spustení nebolo pripojenie na internet. Opraví sa to pri ďalšom spustení. |
+| `Lock Screen skipped: blocked by Windows policy.` | Uzamknutú obrazovku nastavuje správca (bežné na firemných PC). Tapeta pracovnej plochy funguje normálne. |
+| `Could not set wallpaper (check Automation permission)` | macOS: povoľ Automatizáciu (pozri inštaláciu, krok 3). |
+
+**Ručné spustenie na otestovanie:**
+
+```powershell
+# Windows
+Start-ScheduledTask -TaskName "BingDailyWallpaper"
+```
+
+```bash
+# macOS
+launchctl kickstart -k "gui/$(id -u)/local.bing.dailywallpaper"
+```
+
+> Obrázok z Bingu sa zvyčajne mení okolo polnoci až rána podľa regiónu. Ak sa ráno zobrazí včerajší, nový sa nastaví pri najbližšom odomknutí (Windows) alebo spustení.
+
+---
+
+## Štruktúra repozitára
+
+```text
+bing-daily-wallpaper/
+├── windows/
+│   ├── Set-BingWallpaper.ps1   # hlavný skript
+│   ├── Run-BingWallpaper.vbs   # skryté spustenie bez okna PowerShellu
+│   ├── install.ps1             # inštalácia pre aktuálneho používateľa
+│   └── uninstall.ps1
+├── macos/
+│   ├── Set-BingWallpaper.sh    # hlavný skript
+│   ├── install.sh              # inštalácia LaunchAgenta
+│   └── uninstall.sh
+└── docs/
+    └── TECHNICAL.md            # technická dokumentácia pre vývoj
+```
+
+---
+
+## Licencia
+
+Kód je dostupný pod licenciou [MIT](LICENSE).
+
+Obrázky sú vlastníctvom spoločnosti Microsoft a ich autorov. Skript ich sťahuje len na osobné použitie ako tapetu a nie sú súčasťou tohto repozitára.
+Projekt nie je spojený so spoločnosťou Microsoft.
