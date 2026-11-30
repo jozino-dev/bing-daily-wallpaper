@@ -138,7 +138,7 @@ Používa `launchctl bootout` (ak už registrácia existuje), `launchctl bootstr
 - `curl` volá Bing API a sťahuje obrázky s časovými limitmi.
 - `/usr/bin/osascript -l JavaScript` (JXA, súčasť macOS od 10.10) spracuje JSON cez `JSON.parse` bez `jq`. JSON sa odovzdáva ako argument. Pôvodne sa používal `/usr/bin/swift`, ten však na Macu bez *Command Line Developer Tools* nefunguje: systém ponúkne ich inštaláciu, skript medzitým skončí chybou a tapeta sa nezmení. Do skriptov preto nepridávať závislosti na Swift, Python 3 (`/usr/bin/python3` je tiež len zástupca CLT), `git` ani `make`.
 - `sips -g pixelWidth -g pixelHeight` overuje rozmery nového súboru.
-- `/usr/bin/osascript` cez `System Events` prejde všetky `desktops` a na každú nastaví obrázok. Vyžaduje povolenie *Automatizácia*.
+- `/usr/bin/osascript` cez `System Events` prejde všetky `desktops` a na každú nastaví obrázok. Vyžaduje povolenie *Automatizácia*. `desktops` obsahuje iba **aktuálne pripojené** monitory: monitor pripojený neskôr si ponechá svoju poslednú tapetu až do ďalšieho behu (9:05 alebo prihlásenie). Nastavenie tapety pre nepripojený monitor verejné API neumožňuje; zápis do interného úložiska `com.apple.wallpaper` je nedokumentovaný a zámerne sa nepoužíva.
 - Pri opätovnom použití **existujúceho** obrázka sa rozmery znovu neoverujú. V tom sa vetva líši od Windows.
 - `set -euo pipefail`, logovanie do `wallpaper.log` a pri chybe nenulový návratový kód.
 
@@ -184,7 +184,7 @@ macOS vetva pozadie uzamknutej ani prihlasovacej obrazovky nenastavuje.
 | macOS – manuálne spustenie a `osascript` | **Manuálne overené** na Tahoe 26.6 |
 | macOS – automatický beh po reštarte alebo prihlásení | **Nepotvrdené** |
 | macOS – denný beh o 9:05 (`StartCalendarInterval`) a beh po prebudení, ak Mac o 9:05 spal | **Implementované, zatiaľ neotestované** na Macu |
-| Obe vetvy – súbor `VERSION`, výpis inštalácie / preinštalovania / upgradu, verzia v logu | **Windows: manuálne overené** 30. 11. 2026 (nová inštalácia, preinštalovanie, upgrade zo staršej verzie, chýbajúci `VERSION`, odinštalovanie). **macOS: implementované**, skúšobne spustené mimo Macu (bash so simulovaným `launchctl` a `curl`), na Macu zatiaľ neotestované |
+| Obe vetvy – súbor `VERSION`, výpis inštalácie / preinštalovania / upgradu, verzia v logu | **Windows: manuálne overené** 30. 11. 2026 (nová inštalácia, preinštalovanie, upgrade zo staršej verzie, chýbajúci `VERSION`, odinštalovanie). **macOS: manuálne overené** 30. 11. 2026 (upgrade z 1.3.1 na 1.4, verzia v logu) |
 | macOS – čítanie JSON cez JXA namiesto Swiftu | **Manuálne overené** 28. 11. 2026 na Macu bez *Command Line Developer Tools* (inštalácia a okamžitá zmena tapety) |
 | macOS – kopírovanie `uninstall.sh` pri inštalácii a výpis na konci | **Manuálne overené** 28. 11. 2026 na Macu |
 | macOS – `uninstall.sh` | **Implementované, zatiaľ neotestované** |
@@ -196,7 +196,7 @@ macOS vetva pozadie uzamknutej ani prihlasovacej obrazovky nenastavuje.
 3. **Obe vetvy:** automatické mazanie starých obrázkov alebo limit veľkosti cache.
 4. **Obe vetvy:** konfigurácia mimo skriptu (región, diagnostický režim), aby úpravy prežili aktualizáciu.
 5. **Windows:** voliteľný denný časový trigger pre počítače, ktoré sa dlho neodomykajú.
-6. **macOS:** otestovať viac monitorov a Spaces.
+6. **macOS:** monitor pripojený po behu skriptu dostane novú tapetu až pri ďalšom behu (overené 30. 11. 2026). Možné riešenie, zatiaľ odložené: opakovaný beh každých 30 minút počas bdenia (`StartInterval`), obrázok sa berie z cache. Otestovať aj Spaces.
 
 ## 8. Pravidlá pre ďalší vývoj
 
