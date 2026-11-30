@@ -15,10 +15,45 @@ $Files    = @(
 )
 $User     = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
 
-Write-Host "Installing Bing Daily Wallpaper for $User"
+# Files from older versions that are no longer used (removed on upgrade)
+$Obsolete = @()
+
+# Version of this package (VERSION in the repository root) and of the installed copy
+$VersionFile = Join-Path (Split-Path $Source -Parent) "VERSION"
+if (-not (Test-Path $VersionFile)) {
+    throw "Missing file: $VersionFile (run install.cmd from the extracted ZIP)"
+}
+$NewVersion = (Get-Content -Path $VersionFile -TotalCount 1).Trim()
+
+$InstalledVersionFile = Join-Path $Dest "VERSION"
+$OldVersion = $null
+if (Test-Path $InstalledVersionFile) {
+    $OldVersion = (Get-Content -Path $InstalledVersionFile -TotalCount 1).Trim()
+}
+elseif (Test-Path (Join-Path $Dest "Set-BingWallpaper.ps1")) {
+    $OldVersion = "1.3.1 or older"
+}
+
+if ($OldVersion -eq $NewVersion) {
+    Write-Host "Reinstalling Bing Daily Wallpaper $NewVersion for $User"
+}
+elseif ($OldVersion) {
+    Write-Host "Upgrading Bing Daily Wallpaper from $OldVersion to $NewVersion for $User"
+}
+else {
+    Write-Host "Installing Bing Daily Wallpaper $NewVersion for $User"
+}
 
 # 1. Copy scripts
 New-Item -ItemType Directory -Path $Dest -Force | Out-Null
+
+foreach ($File in $Obsolete) {
+    $Old = Join-Path $Dest $File
+    if (Test-Path $Old) {
+        Remove-Item -Path $Old -Force
+        Write-Host "Removed obsolete file: $File"
+    }
+}
 
 foreach ($File in $Files) {
     $From = Join-Path $Source $File
@@ -29,6 +64,8 @@ foreach ($File in $Files) {
     # Remove the "downloaded from internet" mark
     Unblock-File -Path (Join-Path $Dest $File)
 }
+
+Copy-Item -Path $VersionFile -Destination $InstalledVersionFile -Force
 
 Write-Host "Scripts copied to $Dest"
 
@@ -76,6 +113,7 @@ Write-Host "Scheduled task '$TaskName' created"
 Start-ScheduledTask -TaskName $TaskName
 Write-Host "Wallpaper update started. Log: $Dest\wallpaper.log"
 Write-Host ""
-Write-Host "Done. You can delete the downloaded folder."
+Write-Host "Done. Installed version: $NewVersion"
+Write-Host "You can delete the downloaded folder."
 Write-Host "To uninstall the application later, run uninstall.cmd in this folder:"
 Write-Host "  $Dest"

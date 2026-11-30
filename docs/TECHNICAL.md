@@ -1,6 +1,6 @@
 # Bing Daily Wallpaper – technická dokumentácia
 
-**Verzia dokumentácie:** 1.7
+**Verzia dokumentácie:** 1.8
 **Aktualizácia:** 30. 11. 2026
 **Platformy:** Windows 10/11, macOS (manuálne overené na Tahoe 26.6)
 
@@ -25,6 +25,16 @@ Vetvy sú nezávislé a zmeny treba vyhodnocovať pre každú platformu osobitne
 
 Obrázky sú pomenované ako `YYYYMMDD_<ID>_UHD.jpg` alebo `YYYYMMDD_<ID>_FHD.jpg`, napríklad `20261025_OHR.MaligneFest_ROW1322674228_UHD.jpg`. Bing API je externá, nedokumentovaná závislosť a jeho správanie sa môže zmeniť.
 
+### Verzie a aktualizácia
+
+- Číslo verzie je jediný riadok v súbore `VERSION` v koreni repozitára (napr. `1.4`) a zodpovedá tagu `v<verzia>`.
+- Inštalátor oboch platforiem ho skopíruje do nainštalovaného priečinka. Pred kopírovaním prečíta starý `VERSION` a vypíše `Installing …`, `Reinstalling …` alebo `Upgrading from X to Y`. Ak `VERSION` chýba, ale hlavný skript existuje, ide o inštaláciu verzie 1.3.1 alebo staršej.
+- Hlavný skript pri každom behu zapíše verziu do logu: `Starting Bing wallpaper update (v1.4)`. Ak `VERSION` chýba, zapíše `vunknown`.
+- Aktualizácia = opätovné spustenie inštalátora z nového ZIPu. Inštalátory prepíšu skripty a znova zaregistrujú úlohu alebo LaunchAgent, takže kontrola predchádzajúcej verzie nie je pre správny výsledok potrebná. Priečinok `daily` a `wallpaper.log` zostanú.
+- Súbory z predchádzajúcich verzií, ktoré sa premenujú alebo zrušia, treba pridať do zoznamu `$Obsolete` (Windows) alebo `OBSOLETE` (macOS) v inštalátore. Inštalátor ich pri aktualizácii zmaže. Zoznamy sú zatiaľ prázdne.
+- Inštalátor bez súboru `VERSION` skončí chybou, preto sa musí spúšťať z celého rozbaleného ZIPu.
+- Automatická kontrola novej verzie na GitHube ani automatická aktualizácia sa zámerne nerobí (sieťová závislosť, zložitosť, bezpečnosť).
+
 ## 3. Windows vetva
 
 ### Inštalácia a umiestnenie
@@ -39,7 +49,7 @@ PowerShell sa volá plnou cestou, aby inštalácia nezávisela od premennej `PAT
 
 Inštalátor urobí tieto kroky:
 
-1. skopíruje `Set-BingWallpaper.ps1`, `Run-BingWallpaper.vbs`, `uninstall.cmd` a `BingWallpaper-Uninstall-script.ps1` do `%LOCALAPPDATA%\BingWallpaper` a odstráni z nich značku „stiahnuté z internetu“ (`Unblock-File`),
+1. skopíruje `Set-BingWallpaper.ps1`, `Run-BingWallpaper.vbs`, `uninstall.cmd`, `BingWallpaper-Uninstall-script.ps1` a `VERSION` do `%LOCALAPPDATA%\BingWallpaper` a odstráni z nich značku „stiahnuté z internetu“ (`Unblock-File`),
 2. zaregistruje úlohu **`BingDailyWallpaper`** pre aktuálneho používateľa (`WindowsIdentity.GetCurrent()`) s `LogonType Interactive` a `RunLevel Limited`,
 3. úlohu hneď spustí.
 
@@ -51,6 +61,7 @@ Po inštalácii:
   Run-BingWallpaper.vbs
   uninstall.cmd
   BingWallpaper-Uninstall-script.ps1
+  VERSION
   wallpaper.log
   daily\
 ```
@@ -99,6 +110,7 @@ Inštalátor skopíruje hlavný skript aj odinštalátor do:
 ~/Library/Application Support/BingWallpaper/
   Set-BingWallpaper.sh
   uninstall.sh
+  VERSION
   wallpaper.log
   launchd.out.log
   launchd.err.log
@@ -172,6 +184,7 @@ macOS vetva pozadie uzamknutej ani prihlasovacej obrazovky nenastavuje.
 | macOS – manuálne spustenie a `osascript` | **Manuálne overené** na Tahoe 26.6 |
 | macOS – automatický beh po reštarte alebo prihlásení | **Nepotvrdené** |
 | macOS – denný beh o 9:05 (`StartCalendarInterval`) a beh po prebudení, ak Mac o 9:05 spal | **Implementované, zatiaľ neotestované** na Macu |
+| Obe vetvy – súbor `VERSION`, výpis inštalácie / preinštalovania / upgradu, verzia v logu | **Windows: manuálne overené** 30. 11. 2026 (nová inštalácia, preinštalovanie, upgrade zo staršej verzie, chýbajúci `VERSION`, odinštalovanie). **macOS: implementované**, skúšobne spustené mimo Macu (bash so simulovaným `launchctl` a `curl`), na Macu zatiaľ neotestované |
 | macOS – čítanie JSON cez JXA namiesto Swiftu | **Manuálne overené** 28. 11. 2026 na Macu bez *Command Line Developer Tools* (inštalácia a okamžitá zmena tapety) |
 | macOS – kopírovanie `uninstall.sh` pri inštalácii a výpis na konci | **Manuálne overené** 28. 11. 2026 na Macu |
 | macOS – `uninstall.sh` | **Implementované, zatiaľ neotestované** |
@@ -192,6 +205,7 @@ macOS vetva pozadie uzamknutej ani prihlasovacej obrazovky nenastavuje.
 - Nevyžadovať administrátorské práva. Inštalovať iba pre aktuálneho používateľa.
 - Do repozitára nikdy nezapisovať konkrétne používateľské mená, SID, doménové kontá ani firemné cesty.
 - Neukladať do repozitára stiahnuté obrázky ani logy (pozri `.gitignore`).
+- Pred vydaním novej verzie zmeniť číslo v súbore `VERSION`, aby sedelo s tagom `v<verzia>`. Premenované alebo zrušené súbory doplniť do zoznamu zastaraných súborov v inštalátoroch.
 - Nové funkcie testovať na konkrétnej platforme a v dokumentácii rozlišovať **implementované**, **manuálne overené** a **plánované**.
 - Skripty pre Windows PowerShell 5.1 písať v ASCII alebo ukladať ako UTF-8 s BOM, inak sa diakritika zobrazí nesprávne.
 - Konce riadkov určuje `.gitattributes`: `.cmd`, `.ps1`, `.vbs` s CRLF, `.sh` s LF. Platí to aj pre ZIP stiahnutý z GitHubu.

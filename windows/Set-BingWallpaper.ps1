@@ -22,6 +22,13 @@ $LogFile = Join-Path $RootFolder "wallpaper.log"
 
 New-Item -ItemType Directory -Path $ImageFolder -Force | Out-Null
 
+# Installed version (VERSION is copied here by the installer)
+$Version = "unknown"
+$VersionFile = Join-Path $RootFolder "VERSION"
+if (Test-Path $VersionFile) {
+    $Version = (Get-Content -Path $VersionFile -TotalCount 1).Trim()
+}
+
 # ==========================================
 # LOGGING
 # ==========================================
@@ -286,7 +293,7 @@ function Set-LockScreenWallpaper {
 # ==========================================
 
 try {
-    Write-Log "Starting Bing wallpaper update"
+    Write-Log "Starting Bing wallpaper update (v$Version)"
 
     if (-not $SetDesktopWallpaper -and -not $SetLockScreenWallpaper) {
         Write-Log "Both wallpaper options are disabled"

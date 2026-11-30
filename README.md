@@ -142,10 +142,25 @@ tail -n 20 "$HOME/Library/Application Support/BingWallpaper/wallpaper.log"
 
 | Hláška v logu | Čo znamená |
 |---|---|
+| `Starting Bing wallpaper update (v1.4)` | Začiatok behu a nainštalovaná verzia. `(vunknown)` znamená verziu staršiu ako 1.4. |
 | `Using cached UHD: ...` | Všetko v poriadku, dnešný obrázok už bol stiahnutý. |
 | `The remote name could not be resolved` / `Bing API unavailable` | Pri spustení nebolo pripojenie na internet. Opraví sa to pri ďalšom spustení. |
 | `Lock Screen skipped: blocked by Windows policy.` | Uzamknutú obrazovku nastavuje správca (bežné na firemných PC). Tapeta pracovnej plochy funguje normálne. |
 | `Could not set wallpaper (check Automation permission)` | macOS: povoľ Automatizáciu (pozri inštaláciu, krok 3). |
+
+**Ktorú verziu mám nainštalovanú:**
+
+```powershell
+# Windows
+Get-Content "$env:LOCALAPPDATA\BingWallpaper\VERSION"
+```
+
+```bash
+# macOS
+cat "$HOME/Library/Application Support/BingWallpaper/VERSION"
+```
+
+Ak súbor neexistuje, je nainštalovaná verzia staršia ako 1.4. Na aktualizáciu stačí stiahnuť nový ZIP a spustiť inštalátor znova. Stiahnuté obrázky aj log zostanú. Úpravy priamo v nainštalovanom skripte (napr. `$Market`) sa však prepíšu.
 
 **Ručné spustenie na otestovanie:**
 
@@ -178,8 +193,9 @@ bing-daily-wallpaper/
 │   ├── Set-BingWallpaper.sh    # hlavný skript
 │   ├── install.sh              # inštalácia LaunchAgenta
 │   └── uninstall.sh
-└── docs/
-    └── TECHNICAL.md            # technická dokumentácia pre vývoj
+├── docs/
+│   └── TECHNICAL.md            # technická dokumentácia pre vývoj
+└── VERSION                     # číslo verzie, inštalátor ho kopíruje k skriptom
 ```
 
 ---

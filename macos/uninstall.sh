@@ -16,7 +16,7 @@ if [[ -d "$DEST" ]]; then
     printf 'Removed: %s\n' "$DEST"
   else
     # Safe even when this script runs from $DEST: bash keeps the open file
-    rm -f "$DEST/Set-BingWallpaper.sh" "$DEST/uninstall.sh" "$DEST"/*.log
+    rm -f "$DEST/Set-BingWallpaper.sh" "$DEST/uninstall.sh" "$DEST/VERSION" "$DEST"/*.log
     printf 'Scripts and logs removed. Images kept in: %s/daily\n' "$DEST"
   fi
 fi

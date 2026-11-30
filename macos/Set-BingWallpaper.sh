@@ -6,7 +6,8 @@ LOG="$ROOT/wallpaper.log"
 MARKET="sk-SK"
 mkdir -p "$DAILY"
 log() { printf '%s - %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >> "$LOG"; }
-log 'Starting Bing wallpaper update'
+VERSION="$(head -n 1 "$ROOT/VERSION" 2>/dev/null | tr -d '\r \t' || true)"
+log "Starting Bing wallpaper update (v${VERSION:-unknown})"
 API="https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=$MARKET"
 if ! JSON="$(curl -fsSL --connect-timeout 15 --max-time 35 "$API")"; then log 'ERROR: Bing API unavailable'; exit 1; fi
 # Parse JSON with JavaScript for Automation (built into macOS 10.10+).
