@@ -82,7 +82,9 @@ Ak si to omylom zamietol, povolenie zapneš v *Nastavenia systému → Súkromie
 
 > Skript nepotrebuje inštalovať nič ďalšie (ani *Command Line Developer Tools*), používa iba nástroje, ktoré sú v macOS.
 
-**Kedy sa tapeta aktualizuje:** pri prihlásení a potom približne každých 24 hodín.
+**Kedy sa tapeta aktualizuje:** pri prihlásení a každý deň o 9:05. Ak Mac o 9:05 spí (napríklad má zatvorené veko), tapeta sa zmení hneď po jeho prebudení.
+
+> Otvorenie veka a zadanie hesla nie je pre macOS prihlásenie, ale odomknutie. Pri odomknutí sa tapeta samostatne neaktualizuje, ale prvé prebudenie po 9:05 to pokryje.
 
 ---
 
@@ -157,7 +159,7 @@ Start-ScheduledTask -TaskName "BingDailyWallpaper"
 launchctl kickstart -k "gui/$(id -u)/local.bing.dailywallpaper"
 ```
 
-> Obrázok z Bingu sa zvyčajne mení okolo polnoci až rána podľa regiónu. Ak sa ráno zobrazí včerajší, nový sa nastaví pri najbližšom odomknutí (Windows) alebo spustení.
+> Obrázok z Bingu sa zvyčajne mení okolo polnoci až rána podľa regiónu. Ak sa ráno zobrazí včerajší, nový sa nastaví pri najbližšom odomknutí (Windows) alebo o 9:05 či pri najbližšom prebudení po 9:05 (macOS).
 
 ---
 

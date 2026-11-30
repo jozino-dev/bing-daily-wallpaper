@@ -20,7 +20,7 @@ cat > "$PLIST" <<PLIST
 <key>Label</key><string>$LABEL</string>
 <key>ProgramArguments</key><array><string>/bin/bash</string><string>$DEST/Set-BingWallpaper.sh</string></array>
 <key>RunAtLoad</key><true/>
-<key>StartInterval</key><integer>86400</integer>
+<key>StartCalendarInterval</key><dict><key>Hour</key><integer>9</integer><key>Minute</key><integer>5</integer></dict>
 <key>StandardOutPath</key><string>$DEST/launchd.out.log</string>
 <key>StandardErrorPath</key><string>$DEST/launchd.err.log</string>
 </dict></plist>

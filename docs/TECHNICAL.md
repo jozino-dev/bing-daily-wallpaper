@@ -1,7 +1,7 @@
 # Bing Daily Wallpaper – technická dokumentácia
 
-**Verzia dokumentácie:** 1.6
-**Aktualizácia:** 28. 11. 2026
+**Verzia dokumentácie:** 1.7
+**Aktualizácia:** 30. 11. 2026
 **Platformy:** Windows 10/11, macOS (manuálne overené na Tahoe 26.6)
 
 Návod na inštaláciu pre používateľov je v [README](../README.md). Tento dokument je určený na ďalší vývoj.
@@ -107,11 +107,19 @@ Inštalátor skopíruje hlavný skript aj odinštalátor do:
 
 A vytvorí `~/Library/LaunchAgents/local.bing.dailywallpaper.plist` s týmito hodnotami:
 
-- `RunAtLoad = true`: spustenie pri načítaní agenta, napríklad po prihlásení,
-- `StartInterval = 86400`: približne raz za 24 hodín,
+- `RunAtLoad = true`: spustenie pri načítaní agenta, teda pri skutočnom prihlásení (po reštarte alebo odhlásení) a pri inštalácii,
+- `StartCalendarInterval` s `Hour = 9`, `Minute = 5`: denne o 9:05 miestneho času, bez ohľadu na čas inštalácie,
 - výstupy do `launchd.out.log` a `launchd.err.log`.
 
-Používa `launchctl bootout` (ak už registrácia existuje), `launchctl bootstrap` a `launchctl kickstart`. Samostatný trigger na **odomknutie** ani **prebudenie** Macu neexistuje a interval nezaručuje spustenie v presnej sekunde.
+Používa `launchctl bootout` (ak už registrácia existuje), `launchctl bootstrap` a `launchctl kickstart`.
+
+**Kedy skript beží v praxi:**
+
+- Ak Mac o 9:05 spí, launchd úlohu spustí hneď po prebudení. Viac zmeškaných termínov sa spojí do jedného behu. Na MacBooku sa tak tapeta zmení pri prvom otvorení veka po 9:05.
+- Ak je Mac o 9:05 vypnutý, termín sa nedobieha. Postará sa o to `RunAtLoad` pri nasledujúcom prihlásení.
+- **Otvorenie veka a zadanie hesla nie je prihlásenie**, ale prebudenie a odomknutie. `RunAtLoad` sa pri ňom nespustí.
+- launchd nemá spúšťač na **odomknutie** ani **prebudenie**. Sledovať ich by si vyžadovalo stále bežiaci proces na pozadí (napr. JXA počúvajúci `com.apple.screenIsUnlocked`) alebo nástroj tretej strany (`sleepwatcher` cez Homebrew). Zámerne sa to nerobí.
+- Pôvodne použitý `StartInterval = 86400` sa neosvedčil: launchd do intervalu nezapočítava čas spánku, takže na MacBooku, ktorý väčšinu času spí, skript niekoľko dní nezbehol (log 28. – 30. 11. 2026).
 
 ### Implementácia
 
@@ -149,9 +157,9 @@ macOS vetva pozadie uzamknutej ani prihlasovacej obrazovky nenastavuje.
 | Logovanie | `wallpaper.log` | `wallpaper.log` + launchd logy |
 | Inštalátor pre aktuálneho používateľa | `install.cmd` → `BingWallpaper-Install-script.ps1` | `install.sh` |
 | Odinštalátor | `uninstall.cmd` → `BingWallpaper-Uninstall-script.ps1` | `uninstall.sh` |
-| Pri prihlásení | Áno | Áno (`RunAtLoad`) |
+| Pri prihlásení | Áno | Áno (`RunAtLoad`, iba skutočné prihlásenie) |
 | Pri odomknutí | Áno (`SessionUnlock`) | Nie |
-| Približne každých 24 h | Nie | Áno (`StartInterval`) |
+| V pevný čas | Nie | Áno, denne o 9:05 (`StartCalendarInterval`), pri spánku po prebudení |
 | Nastavenie pracovnej plochy | Windows API | AppleScript / System Events |
 | Uzamknutá obrazovka | Pokus cez WinRT | Nie |
 
@@ -163,13 +171,14 @@ macOS vetva pozadie uzamknutej ani prihlasovacej obrazovky nenastavuje.
 | Windows – `install.cmd`/`.ps1`, `uninstall.cmd`/`.ps1`, `-ExecutionPolicy Bypass` vo VBS | **Manuálne overené** 28. 11. 2026 na Windows 11 (spustené bez zvýšenia práv, UAC; na čisto štandardnom účte zatiaľ nepotvrdené): inštalácia, opakovaná inštalácia, beh z cesty s medzerou a diakritikou, cache, odinštalovanie, chybový kód pri chýbajúcom súbore. Trigger `SessionUnlock` vytvorený, reálne odomknutie zatiaľ nepotvrdené. |
 | macOS – manuálne spustenie a `osascript` | **Manuálne overené** na Tahoe 26.6 |
 | macOS – automatický beh po reštarte alebo prihlásení | **Nepotvrdené** |
+| macOS – denný beh o 9:05 (`StartCalendarInterval`) a beh po prebudení, ak Mac o 9:05 spal | **Implementované, zatiaľ neotestované** na Macu |
 | macOS – čítanie JSON cez JXA namiesto Swiftu | **Manuálne overené** 28. 11. 2026 na Macu bez *Command Line Developer Tools* (inštalácia a okamžitá zmena tapety) |
 | macOS – kopírovanie `uninstall.sh` pri inštalácii a výpis na konci | **Manuálne overené** 28. 11. 2026 na Macu |
 | macOS – `uninstall.sh` | **Implementované, zatiaľ neotestované** |
 
 ## 7. Známe obmedzenia a plánované zlepšenia
 
-1. **macOS:** kontrola aktuálnosti po prebudení alebo odomknutí.
+1. **macOS:** aktualizácia pri odomknutí. launchd ju nepodporuje, vyžadovala by stále bežiaci proces (pozri časť 4). Zatiaľ ju nahrádza denný beh o 9:05, ktorý sa pri spánku spustí po prebudení.
 2. **macOS:** validovať aj obrázky nájdené v cache.
 3. **Obe vetvy:** automatické mazanie starých obrázkov alebo limit veľkosti cache.
 4. **Obe vetvy:** konfigurácia mimo skriptu (región, diagnostický režim), aby úpravy prežili aktualizáciu.
