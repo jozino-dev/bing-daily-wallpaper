@@ -183,7 +183,8 @@ macOS vetva pozadie uzamknutej ani prihlasovacej obrazovky nenastavuje.
 | Windows – `install.cmd`/`.ps1`, `uninstall.cmd`/`.ps1`, `-ExecutionPolicy Bypass` vo VBS | **Manuálne overené** 28. 11. 2026 na Windows 11 (spustené bez zvýšenia práv, UAC; na čisto štandardnom účte zatiaľ nepotvrdené): inštalácia, opakovaná inštalácia, beh z cesty s medzerou a diakritikou, cache, odinštalovanie, chybový kód pri chýbajúcom súbore. Trigger `SessionUnlock` vytvorený, reálne odomknutie zatiaľ nepotvrdené. |
 | macOS – manuálne spustenie a `osascript` | **Manuálne overené** na Tahoe 26.6 |
 | macOS – automatický beh po reštarte alebo prihlásení | **Nepotvrdené** |
-| macOS – denný beh o 9:05 (`StartCalendarInterval`) a beh po prebudení, ak Mac o 9:05 spal | **Implementované, zatiaľ neotestované** na Macu |
+| macOS – denný beh v pevný čas (`StartCalendarInterval`) | **Manuálne overené** 30. 11. 2026 na Macu: s dočasne nastaveným časom 17:45 launchd spustil skript presne o 17:45:00 |
+| macOS – beh po prebudení, ak Mac v nastavený čas spal | **Nepotvrdené** |
 | Obe vetvy – súbor `VERSION`, výpis inštalácie / preinštalovania / upgradu, verzia v logu | **Windows: manuálne overené** 30. 11. 2026 (nová inštalácia, preinštalovanie, upgrade zo staršej verzie, chýbajúci `VERSION`, odinštalovanie). **macOS: manuálne overené** 30. 11. 2026 (upgrade z 1.3.1 na 1.4, verzia v logu) |
 | macOS – čítanie JSON cez JXA namiesto Swiftu | **Manuálne overené** 28. 11. 2026 na Macu bez *Command Line Developer Tools* (inštalácia a okamžitá zmena tapety) |
 | macOS – kopírovanie `uninstall.sh` pri inštalácii a výpis na konci | **Manuálne overené** 28. 11. 2026 na Macu |
