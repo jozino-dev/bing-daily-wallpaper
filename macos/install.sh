@@ -4,6 +4,11 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 DEST="$HOME/Library/Application Support/BingWallpaper"
 AGENTS="$HOME/Library/LaunchAgents"
 LABEL="local.bing.dailywallpaper"
+CHECK_LABEL="local.bing.dailywallpaper.catchup"
+# Daily run time (local time). The hourly catch-up check is active only after it.
+RUN_HOUR=9
+RUN_MINUTE=5
+AFTER="$(printf '%02d:%02d' "$RUN_HOUR" "$RUN_MINUTE")"
 # Files from older versions that are no longer used (removed on upgrade)
 OBSOLETE=()
 # Version of this package (VERSION in the repository root) and of the installed copy
@@ -37,17 +42,32 @@ cat > "$PLIST" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>Label</key><string>$LABEL</string>
-<key>ProgramArguments</key><array><string>/bin/bash</string><string>$DEST/Set-BingWallpaper.sh</string></array>
+<key>ProgramArguments</key><array><string>/bin/bash</string><string>$DEST/Set-BingWallpaper.sh</string><string>--after</string><string>$AFTER</string></array>
 <key>RunAtLoad</key><true/>
-<key>StartCalendarInterval</key><dict><key>Hour</key><integer>9</integer><key>Minute</key><integer>5</integer></dict>
+<key>StartCalendarInterval</key><dict><key>Hour</key><integer>$RUN_HOUR</integer><key>Minute</key><integer>$RUN_MINUTE</integer></dict>
 <key>StandardOutPath</key><string>$DEST/launchd.out.log</string>
 <key>StandardErrorPath</key><string>$DEST/launchd.err.log</string>
 </dict></plist>
 PLIST
-launchctl bootout "gui/$(id -u)" "$PLIST" 2>/dev/null || true
-launchctl bootstrap "gui/$(id -u)" "$PLIST"
+# Hourly catch-up check: sets today's wallpaper if the daily run failed (e.g. no network).
+CHECK_PLIST="$AGENTS/$CHECK_LABEL.plist"
+cat > "$CHECK_PLIST" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>$CHECK_LABEL</string>
+<key>ProgramArguments</key><array><string>/bin/bash</string><string>$DEST/Set-BingWallpaper.sh</string><string>--catch-up</string><string>--after</string><string>$AFTER</string></array>
+<key>StartInterval</key><integer>3600</integer>
+<key>StandardOutPath</key><string>$DEST/launchd.out.log</string>
+<key>StandardErrorPath</key><string>$DEST/launchd.err.log</string>
+</dict></plist>
+PLIST
+for P in "$PLIST" "$CHECK_PLIST"; do
+  launchctl bootout "gui/$(id -u)" "$P" 2>/dev/null || true
+  launchctl bootstrap "gui/$(id -u)" "$P"
+done
 launchctl kickstart -k "gui/$(id -u)/$LABEL"
-printf 'LaunchAgent created: %s\n' "$PLIST"
+printf 'LaunchAgents created: %s (daily at %s and at login), %s (hourly catch-up)\n' "$LABEL" "$AFTER" "$CHECK_LABEL"
 printf 'Wallpaper update started. Log: %s/wallpaper.log\n' "$DEST"
 printf '\nDone. Installed version: %s\n' "$NEW_VERSION"
 printf 'You can delete the downloaded folder.\n'

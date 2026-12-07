@@ -4,11 +4,11 @@
 set -euo pipefail
 DEST="$HOME/Library/Application Support/BingWallpaper"
 LABEL="local.bing.dailywallpaper"
-PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
-
-launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
-rm -f "$PLIST"
-printf 'LaunchAgent removed: %s\n' "$LABEL"
+for L in "$LABEL" "$LABEL.catchup"; do
+  launchctl bootout "gui/$(id -u)/$L" 2>/dev/null || true
+  rm -f "$HOME/Library/LaunchAgents/$L.plist"
+  printf 'LaunchAgent removed: %s\n' "$L"
+done
 
 if [[ -d "$DEST" ]]; then
   if [[ "${1:-}" == "--remove-images" ]]; then
@@ -16,7 +16,8 @@ if [[ -d "$DEST" ]]; then
     printf 'Removed: %s\n' "$DEST"
   else
     # Safe even when this script runs from $DEST: bash keeps the open file
-    rm -f "$DEST/Set-BingWallpaper.sh" "$DEST/uninstall.sh" "$DEST/VERSION" "$DEST"/*.log
+    rm -f "$DEST/Set-BingWallpaper.sh" "$DEST/uninstall.sh" "$DEST/VERSION" "$DEST/last-update" "$DEST"/*.log
+    rmdir "$DEST/.running" 2>/dev/null || true
     printf 'Scripts and logs removed. Images kept in: %s/daily\n' "$DEST"
   fi
 fi

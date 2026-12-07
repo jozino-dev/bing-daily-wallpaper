@@ -1,6 +1,6 @@
 # Bing Daily Wallpaper – technická dokumentácia
 
-**Verzia dokumentácie:** 1.9
+**Verzia dokumentácie:** 2.0
 **Aktualizácia:** 7. 12. 2026
 **Platformy:** Windows 10/11, macOS (manuálne overené na Tahoe 26.6)
 
@@ -111,31 +111,51 @@ Inštalátor skopíruje hlavný skript aj odinštalátor do:
   Set-BingWallpaper.sh
   uninstall.sh
   VERSION
+  last-update        # dátum posledného úspešného behu po 9:05 (od v1.5)
   wallpaper.log
   launchd.out.log
   launchd.err.log
   daily/
 ```
 
-A vytvorí `~/Library/LaunchAgents/local.bing.dailywallpaper.plist` s týmito hodnotami:
+A vytvorí dva LaunchAgenty v `~/Library/LaunchAgents/`:
+
+**`local.bing.dailywallpaper.plist`** (hlavný beh), spúšťa `Set-BingWallpaper.sh --after 09:05`:
 
 - `RunAtLoad = true`: spustenie pri načítaní agenta, teda pri skutočnom prihlásení (po reštarte alebo odhlásení) a pri inštalácii,
 - `StartCalendarInterval` s `Hour = 9`, `Minute = 5`: denne o 9:05 miestneho času, bez ohľadu na čas inštalácie,
 - výstupy do `launchd.out.log` a `launchd.err.log`.
 
-Používa `launchctl bootout` (ak už registrácia existuje), `launchctl bootstrap` a `launchctl kickstart`.
+**`local.bing.dailywallpaper.catchup.plist`** (doplnková kontrola, od v1.5), spúšťa `Set-BingWallpaper.sh --catch-up --after 09:05`:
+
+- `StartInterval = 3600`: približne každú hodinu, keď Mac nespí (čas spánku sa nezapočítava),
+- `RunAtLoad` nie je nastavené.
+
+Čas 9:05 je zapísaný na jednom mieste, v premenných `RUN_HOUR` a `RUN_MINUTE` v `install.sh`. Odtiaľ sa dostane do oboch agentov aj do argumentu `--after`.
+
+Používa `launchctl bootout` (ak už registrácia existuje), `launchctl bootstrap` a pre hlavný beh `launchctl kickstart`.
+
+**Doplnková kontrola (`--catch-up`):**
+
+- Pred časom `--after` skončí hneď a nič nezapíše do logu. Bing mení obrázok ráno, takže skorší beh by mohol stiahnuť včerajší obrázok a označiť deň ako hotový.
+- Ak súbor `last-update` obsahuje dnešný dátum, skončí hneď a nič nezapíše do logu. Na internet sa vtedy nepripája.
+- Inak zapíše `Catch-up: today's wallpaper not set yet` a urobí jeden pokus bez čakania. Ak sieť nie je, zapíše `Catch-up: Bing API unavailable, next check in about an hour`.
+- Do `last-update` sa zapisuje dnešný dátum po úspešnom nastavení tapety, ale iba ak beh (hlavný alebo doplnkový) prebehol po čase `--after`. Beh pri prihlásení pred 9:05 deň ako hotový neoznačí, takže beh o 9:05 aj kontrola zostanú aktívne.
+- Súbežnému behu bráni zámok `.running` (priečinok). Kontrola pri aktívnom zámku skončí, hlavný beh pokračuje. Zámok starší ako 20 minút sa považuje za zabudnutý a odstráni sa.
+- Záťaž: pri hotovom dni ide o krátke spustenie bashu raz za hodinu bez sieťovej komunikácie.
 
 **Kedy skript beží v praxi:**
 
 - Ak Mac o 9:05 spí, launchd úlohu spustí hneď po prebudení. Viac zmeškaných termínov sa spojí do jedného behu. Na MacBooku sa tak tapeta zmení pri prvom otvorení veka po 9:05.
-- Ak je Mac o 9:05 vypnutý, termín sa nedobieha. Postará sa o to `RunAtLoad` pri nasledujúcom prihlásení.
+- Ak je Mac o 9:05 vypnutý, termín sa nedobieha. Postará sa o to `RunAtLoad` pri nasledujúcom prihlásení a doplnková kontrola.
+- Ak hlavný beh zlyhá (napr. sieť nie je dostupná ani po 10 minútach), dnešnú tapetu nastaví doplnková kontrola, keď bude sieť dostupná.
 - **Otvorenie veka a zadanie hesla nie je prihlásenie**, ale prebudenie a odomknutie. `RunAtLoad` sa pri ňom nespustí.
 - launchd nemá spúšťač na **odomknutie** ani **prebudenie**. Sledovať ich by si vyžadovalo stále bežiaci proces na pozadí (napr. JXA počúvajúci `com.apple.screenIsUnlocked`) alebo nástroj tretej strany (`sleepwatcher` cez Homebrew). Zámerne sa to nerobí.
 - Pôvodne použitý `StartInterval = 86400` sa neosvedčil: launchd do intervalu nezapočítava čas spánku, takže na MacBooku, ktorý väčšinu času spí, skript niekoľko dní nezbehol (log 28. – 30. 11. 2026).
 
 ### Implementácia
 
-- `curl` volá Bing API a sťahuje obrázky s časovými limitmi. Ak je Bing API nedostupné, skript to skúša znova každých 10 sekúnd, najviac 12-krát (asi 2 minúty, ak pokusy zlyhávajú hneď, ako pri chýbajúcej sieti; pri neodpovedajúcom serveri môže jeden pokus trvať až 35 s, spolu teda najviac asi 9 minút). Dôvod: launchd spúšťa zmeškaný termín hneď po prebudení, keď Wi-Fi ešte nie je pripojená (`curl: (6) Could not resolve host`, log 7. 12. 2026). Log pri tom zapíše `Bing API unavailable (network not ready?), retrying…` a potom `Bing API reachable (attempt N)` alebo `ERROR: Bing API unavailable after 12 attempts`.
+- `curl` volá Bing API a sťahuje obrázky s časovými limitmi. Ak je Bing API nedostupné, hlavný beh to skúša znova každých 10 sekúnd počas 10 minút (`RETRY_SECONDS=600`, meria sa skutočný čas behu, nový pokus sa nezačne, ak by prekročil limit; posledný pokus môže trvať ešte najviac 35 s). Dôvod: launchd spúšťa zmeškaný termín hneď po prebudení, keď Wi-Fi ešte nie je pripojená (`curl: (6) Could not resolve host`, log 7. 12. 2026); 10 minút pokryje aj výber Wi-Fi a zadanie hesla. Log pri tom zapíše `Bing API unavailable (network not ready?), retrying for up to 10 minutes` a potom `Bing API reachable (attempt N)` alebo `ERROR: Bing API unavailable after N attempts`. Doplnková kontrola robí iba jeden pokus. (Verzia 1.4.1 mala 12 pokusov, asi 2 minúty.)
 - `/usr/bin/osascript -l JavaScript` (JXA, súčasť macOS od 10.10) spracuje JSON cez `JSON.parse` bez `jq`. JSON sa odovzdáva ako argument. Pôvodne sa používal `/usr/bin/swift`, ten však na Macu bez *Command Line Developer Tools* nefunguje: systém ponúkne ich inštaláciu, skript medzitým skončí chybou a tapeta sa nezmení. Do skriptov preto nepridávať závislosti na Swift, Python 3 (`/usr/bin/python3` je tiež len zástupca CLT), `git` ani `make`.
 - `sips -g pixelWidth -g pixelHeight` overuje rozmery nového súboru.
 - `/usr/bin/osascript` cez `System Events` prejde všetky `desktops` a na každú nastaví obrázok. Vyžaduje povolenie *Automatizácia*. `desktops` obsahuje iba **aktuálne pripojené** monitory: monitor pripojený neskôr si ponechá svoju poslednú tapetu až do ďalšieho behu (9:05 alebo prihlásenie). Nastavenie tapety pre nepripojený monitor verejné API neumožňuje; zápis do interného úložiska `com.apple.wallpaper` je nedokumentovaný a zámerne sa nepoužíva.
@@ -172,6 +192,7 @@ macOS vetva pozadie uzamknutej ani prihlasovacej obrazovky nenastavuje.
 | Pri prihlásení | Áno | Áno (`RunAtLoad`, iba skutočné prihlásenie) |
 | Pri odomknutí | Áno (`SessionUnlock`) | Nie |
 | V pevný čas | Nie | Áno, denne o 9:05 (`StartCalendarInterval`), pri spánku po prebudení |
+| Dobehnutie zlyhaného dňa | Nie (najbližšie odomknutie alebo prihlásenie) | Áno, kontrola približne každú hodinu po 9:05 |
 | Nastavenie pracovnej plochy | Windows API | AppleScript / System Events |
 | Uzamknutá obrazovka | Pokus cez WinRT | Nie |
 
@@ -186,6 +207,7 @@ macOS vetva pozadie uzamknutej ani prihlasovacej obrazovky nenastavuje.
 | macOS – denný beh v pevný čas (`StartCalendarInterval`) | **Manuálne overené** 30. 11. 2026 na Macu: s dočasne nastaveným časom 17:45 launchd spustil skript presne o 17:45:00 |
 | macOS – beh po prebudení, ak Mac v nastavený čas spal | **Prevádzkovo overené** (log 5. – 7. 12. 2026: beh 9:06, 9:21, 9:20 krátko po otvorení veka) |
 | macOS – opakovanie pokusu, kým po prebudení nie je sieť (v1.4.1) | **Manuálne overené** 7. 12. 2026 na Macu (vypnutá Wi-Fi, `launchctl kickstart`, po zapnutí Wi-Fi úspech pri 5. pokuse po 41 s) |
+| macOS – čakanie na sieť 10 minút, doplnková kontrola každú hodinu, `last-update`, zámok `.running` (v1.5) | **Implementované**, skúšobne spustené mimo Macu (bash so simulovaným `curl`, `osascript`, `sips`, `date`: beh pred 9:05 bez označenia dňa, tichá kontrola pred 9:05 a po hotovom dni, kontrola bez siete, kontrola so sieťou, zámok), na Macu zatiaľ neotestované |
 | Obe vetvy – súbor `VERSION`, výpis inštalácie / preinštalovania / upgradu, verzia v logu | **Windows: manuálne overené** 30. 11. 2026 (nová inštalácia, preinštalovanie, upgrade zo staršej verzie, chýbajúci `VERSION`, odinštalovanie). **macOS: manuálne overené** 30. 11. 2026 (upgrade z 1.3.1 na 1.4, verzia v logu) |
 | macOS – čítanie JSON cez JXA namiesto Swiftu | **Manuálne overené** 28. 11. 2026 na Macu bez *Command Line Developer Tools* (inštalácia a okamžitá zmena tapety) |
 | macOS – kopírovanie `uninstall.sh` pri inštalácii a výpis na konci | **Manuálne overené** 28. 11. 2026 na Macu |
@@ -198,7 +220,7 @@ macOS vetva pozadie uzamknutej ani prihlasovacej obrazovky nenastavuje.
 3. **Obe vetvy:** automatické mazanie starých obrázkov alebo limit veľkosti cache.
 4. **Obe vetvy:** konfigurácia mimo skriptu (región, diagnostický režim), aby úpravy prežili aktualizáciu.
 5. **Windows:** voliteľný denný časový trigger pre počítače, ktoré sa dlho neodomykajú.
-6. **macOS:** monitor pripojený po behu skriptu dostane novú tapetu až pri ďalšom behu (overené 30. 11. 2026). Možné riešenie, zatiaľ odložené: opakovaný beh každých 30 minút počas bdenia (`StartInterval`), obrázok sa berie z cache. Otestovať aj Spaces.
+6. **macOS:** monitor pripojený po behu skriptu dostane novú tapetu až pri ďalšom behu (overené 30. 11. 2026). Doplnková kontrola (v1.5) to nerieši, lebo po hotovom dni zámerne nič nerobí. Možné rozšírenie: pri hotovom dni znova nastaviť tapetu z cache (bez siete); prepísalo by to však aj tapetu zmenenú používateľom ručne. Otestovať aj Spaces.
 
 ## 8. Pravidlá pre ďalší vývoj
 

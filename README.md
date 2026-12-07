@@ -82,7 +82,7 @@ Ak si to omylom zamietol, povolenie zapneš v *Nastavenia systému → Súkromie
 
 > Skript nepotrebuje inštalovať nič ďalšie (ani *Command Line Developer Tools*), používa iba nástroje, ktoré sú v macOS.
 
-**Kedy sa tapeta aktualizuje:** pri prihlásení a každý deň o 9:05. Ak Mac o 9:05 spí (napríklad má zatvorené veko), tapeta sa zmení hneď po jeho prebudení.
+**Kedy sa tapeta aktualizuje:** pri prihlásení a každý deň o 9:05. Ak Mac o 9:05 spí (napríklad má zatvorené veko), tapeta sa zmení hneď po jeho prebudení. Ak ešte nie je pripojený na internet, skript čaká až 10 minút. Ak sa to ani tak nepodarí, Mac to po 9:05 skúša znova približne každú hodinu, kým dnešnú tapetu nenastaví.
 
 > Otvorenie veka a zadanie hesla nie je pre macOS prihlásenie, ale odomknutie. Pri odomknutí sa tapeta samostatne neaktualizuje, ale prvé prebudenie po 9:05 to pokryje.
 
@@ -144,8 +144,9 @@ tail -n 20 "$HOME/Library/Application Support/BingWallpaper/wallpaper.log"
 |---|---|
 | `Starting Bing wallpaper update (v1.4)` | Začiatok behu a nainštalovaná verzia. `(vunknown)` znamená verziu staršiu ako 1.4. |
 | `Using cached UHD: ...` | Všetko v poriadku, dnešný obrázok už bol stiahnutý. |
-| `Bing API unavailable (network not ready?), retrying…` | macOS: hneď po prebudení ešte nebola sieť, skript to skúša znova až 2 minúty. Ak nasleduje `Bing API reachable`, je všetko v poriadku. |
-| `The remote name could not be resolved` / `Bing API unavailable after 12 attempts` | Pri spustení nebolo pripojenie na internet. Opraví sa to pri ďalšom spustení. |
+| `Bing API unavailable (network not ready?), retrying…` | macOS: hneď po prebudení ešte nebola sieť, skript to skúša znova až 10 minút. Ak nasleduje `Bing API reachable`, je všetko v poriadku. |
+| `Catch-up: today's wallpaper not set yet` | macOS: ranný beh dnes nevyšiel, hodinová kontrola to skúša znova. Ak nasleduje `Catch-up: Bing API unavailable`, ďalší pokus príde asi o hodinu. |
+| `The remote name could not be resolved` / `Bing API unavailable after N attempts` | Pri spustení nebolo pripojenie na internet. Opraví sa to pri ďalšom spustení (na macOS najneskôr pri hodinovej kontrole). |
 | `Lock Screen skipped: blocked by Windows policy.` | Uzamknutú obrazovku nastavuje správca (bežné na firemných PC). Tapeta pracovnej plochy funguje normálne. |
 | `Could not set wallpaper (check Automation permission)` | macOS: povoľ Automatizáciu (pozri inštaláciu, krok 3). |
 
