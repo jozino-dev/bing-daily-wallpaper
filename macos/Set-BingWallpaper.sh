@@ -9,7 +9,16 @@ log() { printf '%s - %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >> "$LOG"; }
 VERSION="$(head -n 1 "$ROOT/VERSION" 2>/dev/null | tr -d '\r \t' || true)"
 log "Starting Bing wallpaper update (v${VERSION:-unknown})"
 API="https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=$MARKET"
-if ! JSON="$(curl -fsSL --connect-timeout 15 --max-time 35 "$API")"; then log 'ERROR: Bing API unavailable'; exit 1; fi
+# Right after wake the network is often not ready yet (DNS fails).
+# Retry every 10 s for up to 2 minutes before giving up.
+ATTEMPTS=12
+for ((TRY = 1; TRY <= ATTEMPTS; TRY++)); do
+  if JSON="$(curl -fsSL --connect-timeout 15 --max-time 35 "$API" 2>/dev/null)"; then break; fi
+  if (( TRY == ATTEMPTS )); then log "ERROR: Bing API unavailable after $ATTEMPTS attempts"; exit 1; fi
+  if (( TRY == 1 )); then log 'Bing API unavailable (network not ready?), retrying for up to 2 minutes'; fi
+  sleep 10
+done
+if (( TRY > 1 )); then log "Bing API reachable (attempt $TRY)"; fi
 # Parse JSON with JavaScript for Automation (built into macOS 10.10+).
 # No Swift, Python or Command Line Developer Tools required.
 JXA='function run(argv) {

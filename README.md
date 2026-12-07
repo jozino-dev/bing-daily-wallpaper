@@ -144,7 +144,8 @@ tail -n 20 "$HOME/Library/Application Support/BingWallpaper/wallpaper.log"
 |---|---|
 | `Starting Bing wallpaper update (v1.4)` | Začiatok behu a nainštalovaná verzia. `(vunknown)` znamená verziu staršiu ako 1.4. |
 | `Using cached UHD: ...` | Všetko v poriadku, dnešný obrázok už bol stiahnutý. |
-| `The remote name could not be resolved` / `Bing API unavailable` | Pri spustení nebolo pripojenie na internet. Opraví sa to pri ďalšom spustení. |
+| `Bing API unavailable (network not ready?), retrying…` | macOS: hneď po prebudení ešte nebola sieť, skript to skúša znova až 2 minúty. Ak nasleduje `Bing API reachable`, je všetko v poriadku. |
+| `The remote name could not be resolved` / `Bing API unavailable after 12 attempts` | Pri spustení nebolo pripojenie na internet. Opraví sa to pri ďalšom spustení. |
 | `Lock Screen skipped: blocked by Windows policy.` | Uzamknutú obrazovku nastavuje správca (bežné na firemných PC). Tapeta pracovnej plochy funguje normálne. |
 | `Could not set wallpaper (check Automation permission)` | macOS: povoľ Automatizáciu (pozri inštaláciu, krok 3). |
 
